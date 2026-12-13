@@ -1,0 +1,1623 @@
+/**
+ * ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน (Smart Sports AI)
+ * Backend: Google Apps Script + Google Sheets + Google Drive
+ */
+
+const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
+const APP_VERSION = 'v3.6';
+const APP_LAST_UPDATED = '13 ธ.ค. 2569';
+
+const DRIVE_ROOT_FOLDER = 'ระบบแข่งขันกีฬาเครือข่าย';
+const DRIVE_SUBFOLDER_RULES = '01_ระเบียบการแข่งขัน';
+const DRIVE_SUBFOLDER_MAPS = '02_แผนผังสนามและเอกสารอื่นๆ';
+const DRIVE_SUBFOLDER_ASSETS = '03_assets_เกียรติบัตร';
+
+const SHEET_NAMES = {
+  USERS: 'Users',
+  CONFIG: 'System_Config',
+  QUOTA: 'Sports_Quota',
+  ATHLETES: 'Athletes',
+  MATCHES: 'Brackets_Matches',
+  REFEREES: 'Referees',
+  MEDALS: 'Medals_Result',
+  CERT: 'Cert_Template',
+  DOCS: 'Documents_List'
+};
+
+/**
+ * เชื่อมต่อตรงกับไฟล์ Google Sheets ของระบบ
+ */
+function getSpreadsheet_() {
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
+/**
+ * แสดงผลหน้าเว็บแอปพลิเคชัน
+ */
+function doGet(e) {
+  const tpl = HtmlService.createTemplateFromFile('Index');
+  tpl.verifyMatchId = (e && e.parameter && e.parameter.verifyMatch) ? String(e.parameter.verifyMatch) : '';
+  return tpl
+    .evaluate()
+    .setTitle('⚡ SMART SPORTS AI - ระบบแข่งขันกีฬาเครือข่ายโรงเรียน')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * นำเข้าไฟล์ HTML ย่อย (เช่น Stylesheet)
+ */
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * ค่าเริ่มต้นของเทมเพลตเกียรติบัตรมาตรฐาน
+ */
+function getDefaultCertTemplate_() {
+  return {
+    templateId: 'TPL-DEFAULT',
+    templateName: 'ต้นฉบับมาตรฐาน (Official Default)',
+    assignedSchool: 'ALL',
+    networkName: 'เครือข่ายพัฒนาคุณภาพการศึกษา',
+    eventTitle: 'การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569',
+    dateText: 'ให้ไว้ ณ วันที่ 16 ธันวาคม พ.ศ. 2569',
+    signerName: 'นายสมชาย ใจดี',
+    signerPosition: 'ประธานเครือข่ายพัฒนาคุณภาพการศึกษา',
+    bgImageUrl: '',
+    signatureImageUrl: '',
+    textColor: '#0F172A',
+    accentColor: '#B45309'
+  };
+}
+
+/**
+ * โครงสร้างชีตหลักและข้อมูลเริ่มต้นของระบบ
+ */
+function getSystemSchemas_() {
+  const defCert = getDefaultCertTemplate_();
+  return [
+    {
+      name: SHEET_NAMES.USERS,
+      headers: ['Username', 'Password', 'Role', 'School_Name'],
+      sample: [
+        ['admin', 'admin1234', 'Admin', 'ศูนย์ประสานงานเครือข่ายโรงเรียน'],
+        ['nongwa', '1234', 'School', 'โรงเรียนบ้านหนองหว้า'],
+        ['khlongthammachat', '1234', 'School', 'โรงเรียนบ้านคลองธรรมชาติ'],
+        ['khaodin', '1234', 'School', 'โรงเรียนบ้านเขาดิน'],
+        ['sapmanao', '1234', 'School', 'โรงเรียนบ้านซับมะนาว'],
+        ['khaonoi', '1234', 'School', 'โรงเรียนบ้านเขาน้อยสามัคคี'],
+        ['khlongnangam', '1234', 'School', 'โรงเรียนบ้านคลองนางาม'],
+        ['thannopphakao', '1234', 'School', 'โรงเรียนบ้านธารนพเก้า'],
+        ['nongkathah', '1234', 'School', 'โรงเรียนบ้านหนองกะทะ'],
+        ['khlongcharoen', '1234', 'School', 'โรงเรียนบ้านคลองเจริญ']
+      ]
+    },
+    {
+      name: SHEET_NAMES.CONFIG,
+      headers: [
+        'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
+        'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url'
+      ],
+      sample: [
+        [
+          'TRUE',
+          '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569! กรุณาส่งรายชื่อนักกีฬาให้ครบถ้วนภายในกำหนดเวลา',
+          '',
+          '',
+          'v3.6',
+          '13 ธ.ค. 2569',
+          getDefaultChangelogText_(),
+          'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk'
+        ]
+      ]
+    },
+    {
+      name: SHEET_NAMES.QUOTA,
+      headers: ['Sport', 'Category', 'Min_Players', 'Max_Players', 'Format'],
+      sample: [
+        ['ฟุตบอล', 'ป.4-6 ชาย', 7, 12, 'แบ่งสายพบกันหมด'],
+        ['วอลเลย์บอล', 'ป.4-6 หญิง', 6, 12, 'แพ้คัดออก'],
+        ['เซปักตะกร้อ', 'ป.4-6 ชาย', 3, 5, 'แบ่งสายพบกันหมด'],
+        ['เปตอง', 'ผสม', 2, 4, 'แพ้คัดออก'],
+        ['กรีฑา 100 เมตร', 'ป.1-3 ชาย', 1, 2, 'ชิงชนะเลิศ'],
+        ['กรีฑา 100 เมตร', 'ป.1-3 หญิง', 1, 2, 'ชิงชนะเลิศ']
+      ]
+    },
+    {
+      name: SHEET_NAMES.ATHLETES,
+      headers: ['Reg_ID', 'Timestamp', 'School_Name', 'Sport', 'Category', 'Coach_Name', 'Coach_Phone', 'Players_JSON', 'Player_Count'],
+      sample: []
+    },
+    {
+      name: SHEET_NAMES.MATCHES,
+      headers: [
+        'Match_ID', 'Sport', 'Category', 'Round_Group', 'Date_Time',
+        'Venue', 'Team_A', 'Team_B', 'Score_A', 'Score_B',
+        'Points_A', 'Points_B', 'Winner', 'Status'
+      ],
+      sample: []
+    },
+    {
+      name: SHEET_NAMES.REFEREES,
+      headers: ['Ref_ID', 'Full_Name', 'Position', 'Sport', 'School_Name'],
+      sample: []
+    },
+    {
+      name: SHEET_NAMES.MEDALS,
+      headers: ['Sport', 'Category', 'Gold_School', 'Silver_School', 'Bronze_School'],
+      sample: []
+    },
+    {
+      name: SHEET_NAMES.CERT,
+      headers: [
+        'Template_ID', 'Template_Name', 'Assigned_School',
+        'Network_Name', 'Event_Title', 'Date_Text', 'Signer_Name',
+        'Signer_Position', 'Bg_Image_Base64_Or_Url', 'Signature_Image_Base64_Or_Url',
+        'Text_Color', 'Accent_Color'
+      ],
+      sample: [
+        [
+          defCert.templateId,
+          defCert.templateName,
+          defCert.assignedSchool,
+          defCert.networkName,
+          defCert.eventTitle,
+          defCert.dateText,
+          defCert.signerName,
+          defCert.signerPosition,
+          defCert.bgImageUrl,
+          defCert.signatureImageUrl,
+          defCert.textColor,
+          defCert.accentColor
+        ]
+      ]
+    },
+    {
+      name: SHEET_NAMES.DOCS,
+      headers: ['Doc_ID', 'Title', 'Category', 'File_ID', 'File_Url', 'Uploaded_At'],
+      sample: []
+    }
+  ];
+}
+
+/**
+ * Helper: เติมหัวตารางและข้อมูลตัวอย่างลงในชีต
+ */
+function populateSheetSchema_(sheet, schema) {
+  sheet.clear();
+  sheet.getRange(1, 1, 1, schema.headers.length).setValues([schema.headers]);
+  sheet.getRange(1, 1, 1, schema.headers.length)
+    .setFontWeight('bold')
+    .setBackground('#0F172A')
+    .setFontColor('#38BDF8');
+  sheet.setFrozenRows(1);
+  if (schema.sample && schema.sample.length > 0) {
+    sheet.getRange(2, 1, schema.sample.length, schema.headers.length).setValues(schema.sample);
+  }
+}
+
+/**
+ * สร้างฐานข้อมูล Google Sheets ครบทุกชีต พร้อมลบชีตเก่าที่ไม่เกี่ยวข้อง (ป้องกันการสร้างซ้ำ)
+ */
+function initFullSystem() {
+  const ss = getSpreadsheet_();
+  const schemas = getSystemSchemas_();
+  const validNames = new Set(schemas.map(s => s.name));
+  const created = [];
+  const skipped = [];
+
+  schemas.forEach(schema => {
+    let sheet = ss.getSheetByName(schema.name);
+    if (!sheet) {
+      sheet = ss.insertSheet(schema.name);
+      populateSheetSchema_(sheet, schema);
+      created.push(schema.name);
+    } else if (sheet.getLastRow() === 0) {
+      populateSheetSchema_(sheet, schema);
+      created.push(schema.name + ' (เติมข้อมูลเริ่มต้น)');
+    } else {
+      skipped.push(schema.name);
+    }
+  });
+
+  const deletedSheets = [];
+  ss.getSheets().forEach(sheet => {
+    const name = sheet.getName();
+    if (!validNames.has(name)) {
+      ss.deleteSheet(sheet);
+      deletedSheets.push(name);
+    }
+  });
+
+  // อัปเดต Version, Last_Updated, Changelog_Text, Manual_PDF_Url โดยไม่ลบข้อมูลตั้งค่าอื่น
+  syncSystemVersionConfig();
+
+  return {
+    success: true,
+    message: `ตรวจสอบและเตรียมฐานข้อมูลเรียบร้อย (สร้างใหม่: ${created.length} ชีต, มีอยู่แล้ว: ${skipped.length} ชีต, ลบชีตเก่า: ${deletedSheets.length} ชีต)`,
+    created: created,
+    skipped: skipped,
+    deletedSheets: deletedSheets
+  };
+}
+
+/**
+ * อัปเดตข้อมูล Version, Last_Updated, Changelog_Text และ Manual_PDF_Url ใน System_Config โดยตรง (ไม่ลบข้อมูลอื่น)
+ */
+function syncSystemVersionConfig() {
+  const ss = getSpreadsheet_();
+  const sheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+  if (!sheet) return { success: false, message: 'ไม่พบชีต System_Config' };
+
+  const headers = [
+    'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
+    'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url'
+  ];
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
+  const versionStr = APP_VERSION;
+  const lastUpdatedStr = APP_LAST_UPDATED;
+  const changelogStr = getDefaultChangelogText_();
+  const manualUrl = 'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk';
+
+  if (sheet.getLastRow() < 2) {
+    sheet.appendRow([
+      'TRUE',
+      '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569!',
+      '', '', versionStr, lastUpdatedStr, changelogStr, manualUrl
+    ]);
+  } else {
+    sheet.getRange(2, 5, 1, 4).setValues([[versionStr, lastUpdatedStr, changelogStr, manualUrl]]);
+  }
+  return { success: true, message: 'อัปเดต Version & Changelog ใน System_Config เรียบร้อยแล้ว' };
+}
+
+/**
+ * ลบชีตเก่าที่ไม่ใช่ชีตหลักทั้งหมด และรีเซ็ต/สร้างฐานข้อมูลให้สะอาดพร้อมข้อมูลเริ่มต้น
+ */
+function resetAndInitCleanSystem(auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    if (auth !== undefined) {
+      verifyAuth_(auth, true);
+    }
+
+    const ss = getSpreadsheet_();
+    const schemas = getSystemSchemas_();
+    const validNames = new Set(schemas.map(s => s.name));
+
+    schemas.forEach(schema => {
+      if (!ss.getSheetByName(schema.name)) {
+        ss.insertSheet(schema.name);
+      }
+    });
+
+    const deletedSheets = [];
+    ss.getSheets().forEach(sheet => {
+      const name = sheet.getName();
+      if (!validNames.has(name)) {
+        ss.deleteSheet(sheet);
+        deletedSheets.push(name);
+      }
+    });
+
+    schemas.forEach((schema, idx) => {
+      const sheet = ss.getSheetByName(schema.name);
+      populateSheetSchema_(sheet, schema);
+      ss.setActiveSheet(sheet);
+      ss.moveActiveSheet(idx + 1);
+    });
+
+    return {
+      success: true,
+      message: `รีเซ็ตและจัดระเบียบฐานข้อมูลเรียบร้อย! (ลบชีตเก่าออก ${deletedSheets.length} ชีต)`,
+      deletedSheets: deletedSheets
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ล้างข้อมูลทดสอบทั้งหมด (เฉพาะ Athletes, Referees, Brackets_Matches, Medals_Result) โดยไม่ลบ Users, Quotas, Config, Cert
+ */
+function resetTestDataOnly(auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    verifyAuth_(auth, true);
+    const ss = getSpreadsheet_();
+    const targetSheets = [
+      SHEET_NAMES.ATHLETES,
+      SHEET_NAMES.REFEREES,
+      SHEET_NAMES.MATCHES,
+      SHEET_NAMES.MEDALS
+    ];
+    let clearedCount = 0;
+    targetSheets.forEach(name => {
+      const sheet = ss.getSheetByName(name);
+      if (sheet && sheet.getLastRow() > 1) {
+        sheet.deleteRows(2, sheet.getLastRow() - 1);
+        clearedCount++;
+      }
+    });
+    return {
+      success: true,
+      message: `🧹 ล้างข้อมูลทดสอบเรียบร้อยแล้ว! (ล้างข้อมูลใน ${clearedCount} ชีต โดยคงบัญชีผู้ใช้ โควต้ากีฬา และการตั้งค่าไว้ครบถ้วน)`
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Helper: อ่านข้อมูลชีตเป็น Array of Objects
+ */
+function readSheetAsObjects_(sheetName) {
+  const ss = getSpreadsheet_();
+  let sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    initFullSystem();
+    sheet = ss.getSheetByName(sheetName);
+  }
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const headers = values[0].map(h => String(h).trim());
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    if (row.every(cell => cell === '' || cell === null)) continue;
+    const obj = { _rowIndex: i + 1 };
+    headers.forEach((h, idx) => {
+      let val = row[idx];
+      if (val instanceof Date) {
+        val = Utilities.formatDate(val, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+      }
+      obj[h] = val;
+    });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+/**
+ * Helper: ตรวจสอบสิทธิ์ผู้ใช้จากฐานข้อมูลจริง
+ */
+function verifyAuth_(auth, requireAdmin) {
+  if (!auth || !auth.username) {
+    throw new Error('กรุณาเข้าสู่ระบบก่อนดำเนินการ');
+  }
+  const users = readSheetAsObjects_(SHEET_NAMES.USERS);
+  const found = users.find(u => String(u.Username).trim() === String(auth.username).trim());
+  if (!found) {
+    throw new Error('ไม่พบบัญชีผู้ใช้ในระบบ');
+  }
+  if (String(found.Password) !== String(auth.password)) {
+    throw new Error('รหัสผ่านไม่ถูกต้องหรือเซสชันหมดอายุ');
+  }
+  if (requireAdmin && String(found.Role) !== 'Admin') {
+    throw new Error('สิทธิ์ไม่เพียงพอ (เฉพาะผู้ดูแลระบบ Admin เท่านั้น)');
+  }
+  return {
+    username: String(found.Username),
+    role: String(found.Role),
+    schoolName: String(found.School_Name)
+  };
+}
+
+/**
+ * ข้อความบันทึกการอัปเดตเริ่มต้น (Release Notes / Changelog)
+ */
+function getDefaultChangelogText_() {
+  return [
+    'v3.6 — 13 ธ.ค. 2569',
+    '• ปรับปรุงหน้าจอเป็น Zero-Scroll One-Page Split View (โทนขาว Clean Light UI, ล็อกความสูง 100vh เลื่อนเฉพาะในกรอบตาราง)',
+    '• หน้า 🏆 เหรียญรางวัล (ซ้าย 35% / ขวา 65%): อันดับเหรียญรวม 9 โรงเรียนฝั่งซ้าย และสลับดูสรุปเหรียญแยกกีฬา / ทำเนียบกรรมการฝั่งขวา',
+    '• หน้า 📅 สายและผลแข่ง & 📊 สถานะการลงทะเบียน (Unified Dashboard ซ้าย 35% / ขวา 65%): คลิกการ์ดกีฬาฝั่งซ้ายเพื่อกรองสายแข่งฝั่งขวา พร้อมปุ่มดูรายชื่อโรงเรียน และแก้ตัวกรองกีฬาให้ดึงจาก Sports_Quota ครบถ้วน',
+    '',
+    'v3.4 (Clean Navigation & v3.3 UI) — 13 ธ.ค. 2569',
+    '• แยกเมนู "📊 สถานะการลงทะเบียน" ออกมาเป็นแท็บหลักแยกต่างหาก ไม่แสดงซ้อนบนหน้าอื่น',
+    '• ซ่อนเมนู "🏅 เกียรติบัตร" เมื่อยังไม่ได้เข้าสู่ระบบ (Guest เห็นเฉพาะ เหรียญรางวัล | สถานะการลงทะเบียน | สายและผลแข่ง | คู่มือ)',
+    '',
+    'v3.3 (Multi-Template & UX Security Edition) — 13 ธ.ค. 2569',
+    '• Certificate Studio รองรับหลาย Template: สร้าง/แก้ไข/ลบหลายรูปแบบและผูกเฉพาะโรงเรียนได้ (ดึงตามโรงเรียนอัตโนมัติ หรือใช้ค่าเริ่มต้น ALL)',
+    '• โหมดพิมพ์เกียรติบัตรทั้งหมดรวดเดียว (Batch Print All Mode): สั่งพิมพ์ A4 แนวนอนเรียงต่อกันครบทุกคนตามตัวกรองในคลิกเดียว',
+    '• ระบบยืนยันความปลอดภัย: Confirm Modal พร้อมรายละเอียดทุกการลบ/แก้ไข และบังคับกรอกรหัสผ่าน Admin ก่อนล้างข้อมูลระบบ',
+    '• Full-Screen Loading Overlay: ล็อกหน้าจอและแสดง Spinner ระหว่างซิงก์/บันทึกข้อมูล ป้องกันการกดปุ่มซ้ำซ้อน',
+    '• จัดเรียงหน้าลงทะเบียน 3 แท็บย่อยด้านบนสุด ([➕ กรอกลงทะเบียนนักกีฬา] | [🧑‍⚖️ ลงทะเบียนกรรมการตัดสิน] | [📊 สถานะการส่งรายชื่อ]) กรอกได้ทันทีไม่ต้องเลื่อนลงล่าง',
+    '',
+    'v3.2 (Smart Logistics & Field Operations) — 13 ธ.ค. 2569',
+    '• ระบบแจ้งเตือนการลงทะเบียนนักกีฬาซ้ำซ้อนอัตโนมัติ (ตรวจสอบทั้งในทีมเดียวกันและข้ามรายการ/ต่างรุ่น)',
+    '• หน้าจอ "🍱 สรุปยอดอาหาร น้ำดื่ม และงบประมาณ" นับจำนวนนักกีฬา (ไม่ซ้ำคน) ครูผู้ฝึกสอน กรรมการ แยก 9 โรงเรียน คำนวณงบ Real-time พร้อมพิมพ์ A4 และส่งออก CSV',
+    '• ระบบ QR Code ประจำใบส่งตัวหน้าสนาม (Match Sheet A4) สแกนตรวจสอบรายชื่อนักกีฬาและคู่แข่งขันจริงจากฐานข้อมูลได้ทันที',
+    '• ปุ่ม "🧹 ล้างข้อมูลทดสอบทั้งหมด" (ยืนยัน 2 ชั้น) สำหรับล้างเฉพาะ Athletes/Referees/Matches/Medals เตรียมเปิดรับสมัครจริง',
+    '',
+    'v3.1 (Security & UI Polish) — 13 ธ.ค. 2569',
+    '• ปรับดีไซน์การ์ดสถานะการลงทะเบียนหน้าแรกใหม่ (แสดงนักกีฬา X คน / ผู้ฝึกสอน Y คน สำหรับโรงเรียน และจำนวนโรงเรียนที่สมัครสำหรับ Guest)',
+    '• นำป้ายเวอร์ชันส่วนบน (Hero) ออก ให้แสดงเฉพาะส่วน Footer เพื่อความสะอาดตา',
+    '• ซ่อมปุ่ม "🔄 รีเฟรช" ให้ดึงข้อมูลล่าสุดพร้อมแสดงสถานะกำลังโหลดและแจ้งเตือนกลางหน้าจอ',
+    '• ล็อกสิทธิ์ทำเนียบนักกีฬา เกียรติบัตรออนไลน์ และการส่งออกรายงาน (ต้องล็อกอิน และเข้าถึง/ส่งออกได้เฉพาะข้อมูลของโรงเรียนตนเองเท่านั้น)',
+    '• เพิ่มระบบลงทะเบียนกรรมการตัดสินรายโรงเรียน (เลือกกีฬาจาก Sports_Quota, ล็อกชื่อโรงเรียนอัตโนมัติ, เชื่อมต่อเกียรติบัตรอัตโนมัติ)',
+    '',
+    'v3.0 (School Revision Edition) — 13 ธ.ค. 2569',
+    '• รองรับการเพิ่มครูผู้ฝึกสอนได้มากกว่า 1 คน (+ เพิ่มครูผู้ฝึกสอน) พร้อมแสดงในใบส่งตัว A4 และเกียรติบัตร',
+    '• จัดเรียงแถบเมนูหลักด้านบนใหม่ให้ชัดเจน 7 เมนูหลัก',
+    '• ยกระดับความปลอดภัยเกียรติบัตร: ยกเลิกการพิมพ์ชื่ออิสระ ดึงจากฐานข้อมูลเท่านั้น + กรองตามกีฬา/รุ่น',
+    '• ปรับโทนสีเป็น Clean White & Light Gray (#F8FAFC) ตัดน้ำเงินเข้ม-ทอง และ Mobile-First UX',
+    '• เปลี่ยนการแจ้งเตือน Alert/Confirm ทั้งหมดเป็น Popup กลางหน้าจอ (Centered Modal)',
+    '',
+    'v2.1 (Super Admin Edition) — 13 ธ.ค. 2569',
+    '• เพิ่มศูนย์คู่มือการใช้งานบนหน้าเว็บ พร้อมสั่งพิมพ์ A4 PDF และป้ายแสดง Version / Changelog',
+    '',
+    'v2.0 (Super Admin, PDF Manager & Certificate Studio) — 13 ธ.ค. 2569',
+    '• เพิ่มระบบอัปโหลดไฟล์ PDF ลง Google Drive แยกโฟลเดอร์อัตโนมัติ และ Certificate Studio',
+    '',
+    'v1.0 - v1.5 (Core System & 9 Network Schools) — 13 ธ.ค. 2569',
+    '• เปิดตัวระบบ SMART SPORTS AI บนบัญชีสาธารณะ (ANYONE_ANONYMOUS) พร้อมบัญชี Admin และ 9 โรงเรียนในเครือข่าย'
+  ].join('\n');
+}
+
+/**
+ * Helper: อ่าน System_Config
+ */
+function getSystemConfigObj_() {
+  const rows = readSheetAsObjects_(SHEET_NAMES.CONFIG);
+  const defChangelog = getDefaultChangelogText_();
+  const defManualUrl = 'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk';
+  if (rows.length === 0) {
+    return {
+      Registration_Open: true,
+      Urgent_News: '',
+      Rules_PDF_Url: '',
+      Map_PDF_Url: '',
+      Version: 'v3.6',
+      Last_Updated: '13 ธ.ค. 2569',
+      Changelog_Text: defChangelog,
+      Manual_PDF_Url: defManualUrl
+    };
+  }
+  const c = rows[0];
+  const regOpen = String(c.Registration_Open).toUpperCase() === 'TRUE' || c.Registration_Open === true;
+  return {
+    Registration_Open: regOpen,
+    Urgent_News: String(c.Urgent_News || ''),
+    Rules_PDF_Url: String(c.Rules_PDF_Url || ''),
+    Map_PDF_Url: String(c.Map_PDF_Url || ''),
+    Version: String(c.Version || 'v3.6'),
+    Last_Updated: String(c.Last_Updated || '13 ธ.ค. 2569'),
+    Changelog_Text: String(c.Changelog_Text || defChangelog),
+    Manual_PDF_Url: String(c.Manual_PDF_Url || defManualUrl)
+  };
+}
+
+/**
+ * Helper: หาโฟลเดอร์หลักของโปรเจกต์ ("ระบบแข่งขันกีฬาเครือข่าย") ที่เก็บไฟล์ Google Sheet
+ */
+function getMainProjectFolder_() {
+  const parents = DriveApp.getFileById(SPREADSHEET_ID).getParents();
+  if (parents.hasNext()) {
+    return parents.next();
+  }
+  return getOrCreateDriveFolder_(null, DRIVE_ROOT_FOLDER);
+}
+
+/**
+ * Helper: หาหรือสร้างโฟลเดอร์ใน Google Drive
+ */
+function getOrCreateDriveFolder_(parent, folderName) {
+  const iter = parent ? parent.getFoldersByName(folderName) : DriveApp.getFoldersByName(folderName);
+  if (iter.hasNext()) {
+    return iter.next();
+  }
+  return parent ? parent.createFolder(folderName) : DriveApp.createFolder(folderName);
+}
+
+/**
+ * Helper: อัปโหลดรูปภาพ Base64 ลง Drive (กรณีไฟล์ใหญ่เกินขีดจำกัด 50,000 ตัวอักษรต่อเซลล์ของ Google Sheets)
+ */
+function persistImageForSheet_(rawInput, fileNamePrefix) {
+  const val = String(rawInput || '').trim();
+  if (!val) return '';
+  if (!val.startsWith('data:image/') || val.length <= 45000) {
+    return val;
+  }
+
+  const parts = val.split(',');
+  const mimeMatch = parts[0].match(/data:(image\/[a-zA-Z0-9+.-]+);base64/);
+  const mimeType = mimeMatch ? mimeMatch[1] : 'image/png';
+  const ext = mimeType.indexOf('jpeg') !== -1 || mimeType.indexOf('jpg') !== -1 ? 'jpg' : 'png';
+  const bytes = Utilities.base64Decode(parts[1]);
+
+  const rootFolder = getMainProjectFolder_();
+  const assetsFolder = getOrCreateDriveFolder_(rootFolder, DRIVE_SUBFOLDER_ASSETS);
+  const blob = Utilities.newBlob(bytes, mimeType, `${fileNamePrefix}_${Date.now()}.${ext}`);
+  const file = assetsFolder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1600';
+}
+
+/**
+ * ดึงข้อมูลเริ่มต้นทั้งหมดสำหรับหน้าเว็บ
+ */
+function getInitialData() {
+  try {
+    const ss = getSpreadsheet_();
+    if (!ss.getSheetByName(SHEET_NAMES.USERS)) {
+      initFullSystem();
+    }
+
+    const config = getSystemConfigObj_();
+    if (config.Version !== APP_VERSION || config.Last_Updated !== APP_LAST_UPDATED) {
+      try {
+        syncSystemVersionConfig();
+      } catch (e) {}
+    }
+    config.Version = APP_VERSION;
+    config.Last_Updated = APP_LAST_UPDATED;
+    const quotas = readSheetAsObjects_(SHEET_NAMES.QUOTA).map(q => ({
+      sport: String(q.Sport),
+      category: String(q.Category),
+      minPlayers: Number(q.Min_Players) || 1,
+      maxPlayers: Number(q.Max_Players) || 20,
+      format: String(q.Format || 'แพ้คัดออก')
+    }));
+
+    const athletes = readSheetAsObjects_(SHEET_NAMES.ATHLETES).map(a => {
+      let players = [];
+      try {
+        players = JSON.parse(a.Players_JSON || '[]');
+      } catch (e) {
+        players = [];
+      }
+      const cNames = String(a.Coach_Name || '').split('|').map(s => s.trim()).filter(Boolean);
+      const cPhones = String(a.Coach_Phone || '').split('|').map(s => s.trim());
+      const coaches = cNames.map((name, idx) => ({
+        name: name,
+        phone: cPhones[idx] || cPhones[0] || ''
+      }));
+      return {
+        regId: String(a.Reg_ID),
+        timestamp: String(a.Timestamp),
+        schoolName: String(a.School_Name),
+        sport: String(a.Sport),
+        category: String(a.Category),
+        coachName: cNames.join(', '),
+        coachPhone: cPhones.filter(Boolean).join(', '),
+        coaches: coaches,
+        players: players,
+        playerCount: Number(a.Player_Count) || players.length
+      };
+    });
+
+    const matches = readSheetAsObjects_(SHEET_NAMES.MATCHES).map(m => ({
+      matchId: String(m.Match_ID),
+      sport: String(m.Sport),
+      category: String(m.Category),
+      roundGroup: String(m.Round_Group),
+      dateTime: String(m.Date_Time || ''),
+      venue: String(m.Venue || ''),
+      teamA: String(m.Team_A || ''),
+      teamB: String(m.Team_B || ''),
+      scoreA: m.Score_A === '' ? '' : Number(m.Score_A),
+      scoreB: m.Score_B === '' ? '' : Number(m.Score_B),
+      pointsA: m.Points_A === '' ? '' : Number(m.Points_A),
+      pointsB: m.Points_B === '' ? '' : Number(m.Points_B),
+      winner: String(m.Winner || ''),
+      status: String(m.Status || 'รอแข่งขัน')
+    }));
+
+    const referees = readSheetAsObjects_(SHEET_NAMES.REFEREES).map(r => ({
+      refId: String(r.Ref_ID),
+      fullName: String(r.Full_Name),
+      position: String(r.Position),
+      sport: String(r.Sport),
+      schoolName: String(r.School_Name)
+    }));
+
+    const medalsRaw = readSheetAsObjects_(SHEET_NAMES.MEDALS).map(m => ({
+      sport: String(m.Sport),
+      category: String(m.Category),
+      gold: String(m.Gold_School || ''),
+      silver: String(m.Silver_School || ''),
+      bronze: String(m.Bronze_School || '')
+    }));
+
+    const documents = readSheetAsObjects_(SHEET_NAMES.DOCS).map(d => ({
+      docId: String(d.Doc_ID),
+      title: String(d.Title),
+      category: String(d.Category),
+      fileId: String(d.File_ID),
+      fileUrl: String(d.File_Url),
+      uploadedAt: String(d.Uploaded_At)
+    })).reverse();
+
+    const users = readSheetAsObjects_(SHEET_NAMES.USERS);
+    const schoolSet = new Set();
+    users.forEach(u => {
+      if (String(u.Role) === 'School' && u.School_Name) {
+        schoolSet.add(String(u.School_Name).trim());
+      }
+    });
+    medalsRaw.forEach(m => {
+      if (m.gold) schoolSet.add(m.gold);
+      if (m.silver) schoolSet.add(m.silver);
+      if (m.bronze) schoolSet.add(m.bronze);
+    });
+
+    const defCert = getDefaultCertTemplate_();
+    const certRows = readSheetAsObjects_(SHEET_NAMES.CERT);
+    const certTemplates = certRows.length > 0
+      ? certRows.map((certRow, idx) => ({
+          templateId: String(certRow.Template_ID || (idx === 0 ? 'TPL-DEFAULT' : 'TPL-' + (idx + 1))),
+          templateName: String(certRow.Template_Name || (idx === 0 ? 'ต้นฉบับมาตรฐาน (Official Default)' : 'รูปแบบที่ ' + (idx + 1))),
+          assignedSchool: String(certRow.Assigned_School || 'ALL'),
+          networkName: String(certRow.Network_Name || certRow.Org_Name || defCert.networkName),
+          eventTitle: String(certRow.Event_Title || defCert.eventTitle),
+          dateText: String(certRow.Date_Text || defCert.dateText),
+          signerName: String(certRow.Signer_Name || defCert.signerName),
+          signerPosition: String(certRow.Signer_Position || certRow.Signer_Title || defCert.signerPosition),
+          bgImageUrl: String(certRow.Bg_Image_Base64_Or_Url || certRow.Bg_Image_Url || ''),
+          signatureImageUrl: String(certRow.Signature_Image_Base64_Or_Url || ''),
+          textColor: String(certRow.Text_Color || defCert.textColor),
+          accentColor: String(certRow.Accent_Color || defCert.accentColor)
+        }))
+      : [defCert];
+    const certTemplate = certTemplates.find(t => t.assignedSchool === 'ALL') || certTemplates[0];
+
+    return {
+      success: true,
+      config: config,
+      quotas: quotas,
+      athletes: athletes,
+      matches: matches,
+      referees: referees,
+      medals: medalsRaw,
+      documents: documents,
+      schools: Array.from(schoolSet).sort(),
+      certTemplate: certTemplate,
+      certTemplates: certTemplates,
+      defaultCertTemplate: defCert,
+      serverTime: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss')
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
+ * เข้าสู่ระบบ (Admin / School)
+ */
+function loginUser(username, password) {
+  try {
+    const users = readSheetAsObjects_(SHEET_NAMES.USERS);
+    const found = users.find(
+      u => String(u.Username).trim() === String(username || '').trim() &&
+           String(u.Password) === String(password || '')
+    );
+    if (!found) {
+      return { success: false, message: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+    }
+    return {
+      success: true,
+      user: {
+        username: String(found.Username).trim(),
+        password: String(found.Password),
+        role: String(found.Role).trim(),
+        schoolName: String(found.School_Name).trim()
+      }
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
+ * Admin: อัปโหลดไฟล์ PDF ลง Google Drive พร้อมแยกโฟลเดอร์อัตโนมัติและเปิดสิทธิ์ Anyone with link
+ */
+function uploadPdfDocument(base64Data, customTitle, docCategory, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    verifyAuth_(auth, true);
+
+    const titleClean = String(customTitle || '').trim().replace(/\.pdf$/i, '');
+    if (!titleClean) throw new Error('กรุณาระบุชื่อเอกสาร');
+    if (!base64Data) throw new Error('กรุณาเลือกไฟล์ PDF ที่ต้องการอัปโหลด');
+
+    const categoryFolderName = docCategory === DRIVE_SUBFOLDER_RULES
+      ? DRIVE_SUBFOLDER_RULES
+      : DRIVE_SUBFOLDER_MAPS;
+
+    const cleanBase64 = String(base64Data).includes(',')
+      ? String(base64Data).split(',')[1]
+      : String(base64Data);
+    const bytes = Utilities.base64Decode(cleanBase64);
+    const fileName = titleClean + '.pdf';
+    const blob = Utilities.newBlob(bytes, 'application/pdf', fileName);
+
+    const rootFolder = getMainProjectFolder_();
+    const subFolder = getOrCreateDriveFolder_(rootFolder, categoryFolderName);
+    const file = subFolder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    const fileId = file.getId();
+    const fileUrl = 'https://drive.google.com/file/d/' + fileId + '/view?usp=sharing';
+    const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
+    const docId = 'DOC-' + (Math.floor(Date.now() / 1000) % 100000);
+
+    const ss = getSpreadsheet_();
+    let docSheet = ss.getSheetByName(SHEET_NAMES.DOCS);
+    if (!docSheet) {
+      initFullSystem();
+      docSheet = ss.getSheetByName(SHEET_NAMES.DOCS);
+    }
+    docSheet.appendRow([docId, titleClean, categoryFolderName, fileId, fileUrl, nowStr]);
+
+    // อัปเดตลิงก์หลักใน System_Config ให้อัตโนมัติตามหมวดหมู่
+    const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+    if (cfgSheet && cfgSheet.getLastRow() >= 2) {
+      if (categoryFolderName === DRIVE_SUBFOLDER_RULES) {
+        cfgSheet.getRange(2, 3).setValue(fileUrl);
+      } else {
+        cfgSheet.getRange(2, 4).setValue(fileUrl);
+      }
+    }
+
+    return {
+      success: true,
+      message: `อัปโหลด "${fileName}" ไปยังโฟลเดอร์ "${categoryFolderName}" สำเร็จ!`,
+      doc: { docId, title: titleClean, category: categoryFolderName, fileId, fileUrl, uploadedAt: nowStr }
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ตั้งค่าไฟล์ PDF จากคลังเป็นเอกสารหลักหน้าเว็บ (ระเบียบการ / แผนผัง)
+ */
+function setMainPdfUrl(docType, fileUrl, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const cfgSheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
+    if (!cfgSheet || cfgSheet.getLastRow() < 2) throw new Error('ไม่พบชีต System_Config');
+    const col = docType === 'rules' ? 3 : 4;
+    cfgSheet.getRange(2, col).setValue(String(fileUrl || ''));
+    return {
+      success: true,
+      message: docType === 'rules' ? 'ตั้งเป็นลิงก์ระเบียบการหลักหน้าเว็บแล้ว' : 'ตั้งเป็นลิงก์แผนผังสนามหลักหน้าเว็บแล้ว'
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ลบไฟล์ PDF ออกจาก Drive และชีต Documents_List
+ */
+function deletePdfDocument(docId, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const existing = readSheetAsObjects_(SHEET_NAMES.DOCS);
+    const target = existing.find(d => String(d.Doc_ID) === String(docId));
+    if (!target) throw new Error('ไม่พบข้อมูลเอกสารที่ต้องการลบ');
+
+    if (target.File_ID) {
+      try {
+        DriveApp.getFileById(String(target.File_ID)).setTrashed(true);
+      } catch (e) {
+        // กรณีไฟล์ถูกลบจาก Drive ไปก่อนหน้าแล้ว
+      }
+    }
+
+    getSpreadsheet_().getSheetByName(SHEET_NAMES.DOCS).deleteRow(target._rowIndex);
+    return { success: true, message: `ลบเอกสาร "${target.Title}" เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ลงทะเบียน / แก้ไขรายชื่อนักกีฬา (School / Admin)
+ */
+function saveAthleteRegistration(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const config = getSystemConfigObj_();
+    if (config.Version !== APP_VERSION || config.Last_Updated !== APP_LAST_UPDATED) {
+      try {
+        syncSystemVersionConfig();
+      } catch (e) {}
+    }
+    config.Version = APP_VERSION;
+    config.Last_Updated = APP_LAST_UPDATED;
+
+    if (!config.Registration_Open && user.role !== 'Admin') {
+      throw new Error('ขณะนี้ระบบปิดรับสมัครชั่วคราว ไม่สามารถเพิ่มหรือแก้ไขข้อมูลได้');
+    }
+
+    const schoolName = user.role === 'Admin'
+      ? String(payload.schoolName || '').trim()
+      : user.schoolName;
+
+    if (!schoolName) throw new Error('กรุณาระบุชื่อโรงเรียน');
+    const sport = String(payload.sport || '').trim();
+    const category = String(payload.category || '').trim();
+    const coachesInput = Array.isArray(payload.coaches) && payload.coaches.length > 0
+      ? payload.coaches
+      : [{ name: String(payload.coachName || '').trim(), phone: String(payload.coachPhone || '').trim() }];
+
+    const validCoaches = coachesInput
+      .map(c => ({ name: String(c.name || '').trim(), phone: String(c.phone || '').trim() }))
+      .filter(c => c.name);
+
+    if (!sport || !category) throw new Error('กรุณาเลือกชนิดกีฬาและรุ่นอายุ');
+    if (validCoaches.length === 0) throw new Error('กรุณากรอกชื่อครูผู้ฝึกสอนอย่างน้อย 1 คน');
+    if (validCoaches.some(c => !c.phone)) throw new Error('กรุณากรอกเบอร์โทรศัพท์ของครูผู้ฝึกสอนให้ครบทุกคน');
+
+    const coachName = validCoaches.map(c => c.name).join(' | ');
+    const coachPhone = validCoaches.map(c => c.phone).join(' | ');
+    const players = Array.isArray(payload.players) ? payload.players : [];
+
+    const quotas = readSheetAsObjects_(SHEET_NAMES.QUOTA);
+    const quota = quotas.find(q => String(q.Sport) === sport && String(q.Category) === category);
+    if (!quota) throw new Error('ไม่พบข้อมูลโควต้าของรายการกีฬานี้');
+
+    const minP = Number(quota.Min_Players) || 1;
+    const maxP = Number(quota.Max_Players) || 20;
+    if (players.length < minP || players.length > maxP) {
+      throw new Error(`จำนวนนักกีฬาต้องอยู่ระหว่าง ${minP} ถึง ${maxP} คน (ปัจจุบัน ${players.length} คน)`);
+    }
+
+    players.forEach((p, idx) => {
+      if (!String(p.name || '').trim()) {
+        throw new Error(`กรุณากรอกชื่อนักกีฬาคนที่ ${idx + 1}`);
+      }
+    });
+
+    const ss = getSpreadsheet_();
+    const sheet = ss.getSheetByName(SHEET_NAMES.ATHLETES);
+    const existing = readSheetAsObjects_(SHEET_NAMES.ATHLETES);
+    const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
+
+    // ตรวจสอบรายชื่อนักกีฬาซ้ำซ้อน (ทั้งภายในทีมเดียวกันและกับรายการอื่นในชีต Athletes)
+    const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
+    const seenInTeam = new Set();
+    players.forEach(p => {
+      const pName = normName(p.name);
+      if (seenInTeam.has(pName)) {
+        throw new Error(`⚠️ พบรายชื่อนักกีฬา ${pName} ซ้ำกันภายในทีมเดียวกัน`);
+      }
+      seenInTeam.add(pName);
+
+      for (let i = 0; i < existing.length; i++) {
+        const rec = existing[i];
+        if (payload.regId && String(rec.Reg_ID) === String(payload.regId)) continue;
+        let recPlayers = [];
+        try { recPlayers = JSON.parse(rec.Players_JSON || '[]'); } catch (e) { recPlayers = []; }
+        const dupPlayer = recPlayers.find(rp => normName(rp.name) === pName);
+        if (dupPlayer) {
+          throw new Error(`⚠️ พบรายชื่อนักกีฬา ${pName} ลงทะเบียนไว้แล้วในรายการ ${rec.Sport} (${rec.Category}) สังกัด ${rec.School_Name}`);
+        }
+      }
+    });
+
+    if (payload.regId) {
+      const target = existing.find(r => String(r.Reg_ID) === String(payload.regId));
+      if (!target) throw new Error('ไม่พบข้อมูลทีมที่ต้องการแก้ไข');
+      if (user.role !== 'Admin' && String(target.School_Name) !== user.schoolName) {
+        throw new Error('คุณไม่มีสิทธิ์แก้ไขข้อมูลของโรงเรียนอื่น');
+      }
+      const rowValues = [
+        target.Reg_ID,
+        nowStr,
+        schoolName,
+        sport,
+        category,
+        coachName,
+        coachPhone,
+        JSON.stringify(players),
+        players.length
+      ];
+      sheet.getRange(target._rowIndex, 1, 1, 9).setValues([rowValues]);
+      return { success: true, message: `อัปเดตข้อมูลทีม ${schoolName} (${sport} - ${category}) เรียบร้อยแล้ว` };
+    } else {
+      const dup = existing.find(
+        r => String(r.School_Name) === schoolName && String(r.Sport) === sport && String(r.Category) === category
+      );
+      if (dup) {
+        throw new Error(`โรงเรียน "${schoolName}" ได้ลงทะเบียนรายการ "${sport} (${category})" ไว้แล้ว กรุณาใช้ปุ่มแก้ไขแทน`);
+      }
+      const newId = 'REG-' + (1000 + existing.length + Math.floor(Math.random() * 900 + 100));
+      sheet.appendRow([
+        newId,
+        nowStr,
+        schoolName,
+        sport,
+        category,
+        coachName,
+        coachPhone,
+        JSON.stringify(players),
+        players.length
+      ]);
+      return { success: true, message: `ลงทะเบียนทีม ${schoolName} (${sport} - ${category}) สำเร็จ!` };
+    }
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ลบทีมที่ลงทะเบียน (School / Admin)
+ */
+function deleteAthleteRegistration(regId, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const config = getSystemConfigObj_();
+    if (config.Version !== APP_VERSION || config.Last_Updated !== APP_LAST_UPDATED) {
+      try {
+        syncSystemVersionConfig();
+      } catch (e) {}
+    }
+    config.Version = APP_VERSION;
+    config.Last_Updated = APP_LAST_UPDATED;
+    if (!config.Registration_Open && user.role !== 'Admin') {
+      throw new Error('ขณะนี้ระบบปิดรับสมัครชั่วคราว ไม่สามารถลบข้อมูลได้');
+    }
+
+    const existing = readSheetAsObjects_(SHEET_NAMES.ATHLETES);
+    const target = existing.find(r => String(r.Reg_ID) === String(regId));
+    if (!target) throw new Error('ไม่พบข้อมูลทีมที่ต้องการลบ');
+    if (user.role !== 'Admin' && String(target.School_Name) !== user.schoolName) {
+      throw new Error('คุณไม่มีสิทธิ์ลบข้อมูลของโรงเรียนอื่น');
+    }
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.ATHLETES);
+    sheet.deleteRow(target._rowIndex);
+    return { success: true, message: 'ลบรายชื่อทีมเรียบร้อยแล้ว' };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: อัปเดตการตั้งค่าระบบ (เปิด/ปิดรับสมัคร, ประกาศด่วน, URL PDF)
+ */
+function updateSystemConfig(configData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
+    const headers = [
+      'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
+      'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
+    const regOpenStr = configData.Registration_Open ? 'TRUE' : 'FALSE';
+    const rowValues = [
+      regOpenStr,
+      String(configData.Urgent_News || ''),
+      String(configData.Rules_PDF_Url || ''),
+      String(configData.Map_PDF_Url || ''),
+      String(configData.Version || '2.1 (Super Admin Edition)'),
+      String(configData.Last_Updated || '13 ธ.ค. 2569'),
+      String(configData.Changelog_Text || getDefaultChangelogText_()),
+      String(configData.Manual_PDF_Url || '')
+    ];
+    if (sheet.getLastRow() < 2) {
+      sheet.appendRow(rowValues);
+    } else {
+      sheet.getRange(2, 1, 1, headers.length).setValues([rowValues]);
+    }
+    return { success: true, message: 'บันทึกการตั้งค่าระบบและเวอร์ชันเรียบร้อยแล้ว' };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ดึงรายชื่อบัญชีผู้ใช้ทั้งหมด
+ */
+function getAdminUsers(auth) {
+  try {
+    verifyAuth_(auth, true);
+    const users = readSheetAsObjects_(SHEET_NAMES.USERS).map(u => ({
+      username: String(u.Username),
+      password: String(u.Password),
+      role: String(u.Role),
+      schoolName: String(u.School_Name)
+    }));
+    return { success: true, users: users };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
+ * Admin: เพิ่ม/แก้ไข/รีเซ็ตรหัสผ่านบัญชีผู้ใช้
+ */
+function saveUserAccount(userData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const username = String(userData.username || '').trim();
+    const password = String(userData.password || '').trim();
+    const role = String(userData.role || 'School').trim();
+    const schoolName = String(userData.schoolName || '').trim();
+
+    if (!username || !password || !schoolName) {
+      throw new Error('กรุณากรอก Username, Password และชื่อโรงเรียนให้ครบถ้วน');
+    }
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.USERS);
+    const existing = readSheetAsObjects_(SHEET_NAMES.USERS);
+    const found = existing.find(u => String(u.Username) === username);
+
+    if (found) {
+      sheet.getRange(found._rowIndex, 1, 1, 4).setValues([[username, password, role, schoolName]]);
+      return { success: true, message: `อัปเดตบัญชี "${username}" เรียบร้อยแล้ว` };
+    } else {
+      sheet.appendRow([username, password, role, schoolName]);
+      return { success: true, message: `เพิ่มบัญชี "${username}" สำเร็จ` };
+    }
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ลบบัญชีผู้ใช้
+ */
+function deleteUserAccount(username, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const admin = verifyAuth_(auth, true);
+    if (String(username) === admin.username) {
+      throw new Error('ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้');
+    }
+    const existing = readSheetAsObjects_(SHEET_NAMES.USERS);
+    const found = existing.find(u => String(u.Username) === String(username));
+    if (!found) throw new Error('ไม่พบบัญชีที่ต้องการลบ');
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.USERS);
+    sheet.deleteRow(found._rowIndex);
+    return { success: true, message: `ลบบัญชี "${username}" เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin / School: เพิ่มหรือแก้ไขกรรมการตัดสิน (School ล็อกชื่อโรงเรียนอัตโนมัติ)
+ */
+function saveReferee(refData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const fullName = String(refData.fullName || '').trim();
+    const position = String(refData.position || '').trim();
+    const sport = String(refData.sport || '').trim();
+    const schoolName = user.role === 'Admin'
+      ? String(refData.schoolName || '').trim()
+      : user.schoolName;
+
+    if (!fullName || !position || !sport || !schoolName) {
+      throw new Error('กรุณากรอกชื่อกรรมการ ตำแหน่ง ชนิดกีฬา และโรงเรียนให้ครบถ้วน');
+    }
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.REFEREES);
+    const existing = readSheetAsObjects_(SHEET_NAMES.REFEREES);
+
+    if (refData.refId) {
+      const found = existing.find(r => String(r.Ref_ID) === String(refData.refId));
+      if (!found) throw new Error('ไม่พบข้อมูลกรรมการ');
+      if (user.role !== 'Admin' && String(found.School_Name) !== user.schoolName) {
+        throw new Error('คุณไม่มีสิทธิ์แก้ไขกรรมการของโรงเรียนอื่น');
+      }
+      sheet.getRange(found._rowIndex, 1, 1, 5).setValues([[found.Ref_ID, fullName, position, sport, schoolName]]);
+      return { success: true, message: 'อัปเดตข้อมูลกรรมการเรียบร้อยแล้ว' };
+    } else {
+      const newId = 'REF-' + String(existing.length + 1).padStart(2, '0') + Math.floor(Math.random() * 90 + 10);
+      sheet.appendRow([newId, fullName, position, sport, schoolName]);
+      return { success: true, message: `เพิ่มรายชื่อกรรมการตัดสิน "${fullName}" สำเร็จ` };
+    }
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin / School: ลบกรรมการตัดสิน (School ลบได้เฉพาะของโรงเรียนตนเอง)
+ */
+function deleteReferee(refId, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const existing = readSheetAsObjects_(SHEET_NAMES.REFEREES);
+    const found = existing.find(r => String(r.Ref_ID) === String(refId));
+    if (!found) throw new Error('ไม่พบข้อมูลกรรมการ');
+    if (user.role !== 'Admin' && String(found.School_Name) !== user.schoolName) {
+      throw new Error('คุณไม่มีสิทธิ์ลบกรรมการของโรงเรียนอื่น');
+    }
+    getSpreadsheet_().getSheetByName(SHEET_NAMES.REFEREES).deleteRow(found._rowIndex);
+    return { success: true, message: 'ลบรายชื่อกรรมการเรียบร้อยแล้ว' };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: เพิ่ม/แก้ไขรายการกีฬาและโควต้า
+ */
+function saveSportQuota(quotaData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const sport = String(quotaData.sport || '').trim();
+    const category = String(quotaData.category || '').trim();
+    const minP = Number(quotaData.minPlayers) || 1;
+    const maxP = Number(quotaData.maxPlayers) || 10;
+    const format = String(quotaData.format || 'แพ้คัดออก').trim();
+
+    if (!sport || !category) throw new Error('กรุณากรอกชนิดกีฬาและรุ่นอายุ');
+    if (minP > maxP) throw new Error('จำนวนนักกีฬาต่ำสุดต้องไม่มากกว่าสูงสุด');
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA);
+    const existing = readSheetAsObjects_(SHEET_NAMES.QUOTA);
+    const origSport = String(quotaData.origSport || sport);
+    const origCat = String(quotaData.origCategory || category);
+    const found = existing.find(q => String(q.Sport) === origSport && String(q.Category) === origCat);
+
+    if (found) {
+      sheet.getRange(found._rowIndex, 1, 1, 5).setValues([[sport, category, minP, maxP, format]]);
+      return { success: true, message: `อัปเดตโควต้า ${sport} (${category}) เรียบร้อย` };
+    } else {
+      sheet.appendRow([sport, category, minP, maxP, format]);
+      return { success: true, message: `เพิ่มรายการ ${sport} (${category}) สำเร็จ` };
+    }
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ลบรายการกีฬาและโควต้า
+ */
+function deleteSportQuota(sport, category, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const existing = readSheetAsObjects_(SHEET_NAMES.QUOTA);
+    const found = existing.find(q => String(q.Sport) === String(sport) && String(q.Category) === String(category));
+    if (!found) throw new Error('ไม่พบรายการกีฬาที่ต้องการลบ');
+    getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA).deleteRow(found._rowIndex);
+    return { success: true, message: `ลบรายการ ${sport} (${category}) เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: สุ่มจับสลากจัดสายการแข่งขันอัตโนมัติ (แบ่งสายพบกันหมด / แพ้คัดออกพร้อมบาย / ชิงชนะเลิศ)
+ */
+function generateBracketDraw(params, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    verifyAuth_(auth, true);
+    const sport = String(params.sport || '').trim();
+    const category = String(params.category || '').trim();
+    const startDateTime = String(params.startDateTime || '15/12/2569 09:00').trim();
+    const venue = String(params.venue || 'สนามกลาง').trim();
+    const clearExisting = params.clearExisting !== false;
+
+    if (!sport || !category) throw new Error('กรุณาเลือกชนิดกีฬาและรุ่นอายุ');
+
+    const athletes = readSheetAsObjects_(SHEET_NAMES.ATHLETES);
+    const teams = athletes
+      .filter(a => String(a.Sport) === sport && String(a.Category) === category)
+      .map(a => String(a.School_Name));
+
+    if (teams.length < 2) {
+      throw new Error(`ต้องมีทีมสมัครอย่างน้อย 2 ทีมจึงจะจัดสายได้ (ปัจจุบันมี ${teams.length} ทีม)`);
+    }
+
+    const quotas = readSheetAsObjects_(SHEET_NAMES.QUOTA);
+    const quota = quotas.find(q => String(q.Sport) === sport && String(q.Category) === category);
+    const format = String(params.formatOverride || (quota ? quota.Format : 'แพ้คัดออก'));
+
+    const shuffled = teams.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = temp;
+    }
+
+    const ss = getSpreadsheet_();
+    const matchSheet = ss.getSheetByName(SHEET_NAMES.MATCHES);
+
+    if (clearExisting) {
+      const existingMatches = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+      for (let i = existingMatches.length - 1; i >= 0; i--) {
+        if (String(existingMatches[i].Sport) === sport && String(existingMatches[i].Category) === category) {
+          matchSheet.deleteRow(existingMatches[i]._rowIndex);
+        }
+      }
+    }
+
+    const baseNum = Math.floor(Date.now() / 1000) % 10000;
+    let seq = 1;
+    const newRows = [];
+
+    if (format === 'แบ่งสายพบกันหมด') {
+      const numGroups = shuffled.length >= 6 ? Math.ceil(shuffled.length / 4) : 1;
+      const groups = Array.from({ length: numGroups }, () => []);
+      shuffled.forEach((team, idx) => {
+        groups[idx % numGroups].push(team);
+      });
+
+      const groupNames = ['A', 'B', 'C', 'D', 'E', 'F'];
+      groups.forEach((grpTeams, gIdx) => {
+        const grpLabel = `สาย ${groupNames[gIdx] || (gIdx + 1)}`;
+        for (let i = 0; i < grpTeams.length; i++) {
+          for (let j = i + 1; j < grpTeams.length; j++) {
+            const matchId = `M-${baseNum}-${seq++}`;
+            newRows.push([
+              matchId, sport, category, grpLabel, startDateTime, venue,
+              grpTeams[i], grpTeams[j], '', '', '', '', '', 'รอแข่งขัน'
+            ]);
+          }
+        }
+      });
+    } else if (format === 'ชิงชนะเลิศ') {
+      const matchId = `M-${baseNum}-${seq++}`;
+      newRows.push([
+        matchId, sport, category, 'รอบชิงชนะเลิศ', startDateTime, venue,
+        shuffled[0], shuffled[1], '', '', '', '', '', 'รอแข่งขัน'
+      ]);
+    } else {
+      let bracketSize = 2;
+      while (bracketSize < shuffled.length) {
+        bracketSize *= 2;
+      }
+      const byeCount = bracketSize - shuffled.length;
+      const roundLabel = bracketSize === 2
+        ? 'รอบชิงชนะเลิศ'
+        : bracketSize === 4
+          ? 'รอบรองชนะเลิศ'
+          : `รอบ ${bracketSize} ทีม`;
+
+      const byeTeams = shuffled.slice(0, byeCount);
+      const playTeams = shuffled.slice(byeCount);
+
+      byeTeams.forEach(team => {
+        const matchId = `M-${baseNum}-${seq++}`;
+        newRows.push([
+          matchId, sport, category, `${roundLabel} (ชนะบาย)`, startDateTime, venue,
+          team, 'BYE (ชนะบาย)', 0, 0, 0, 0, team, 'ชนะบาย'
+        ]);
+      });
+
+      for (let i = 0; i < playTeams.length; i += 2) {
+        const matchId = `M-${baseNum}-${seq++}`;
+        newRows.push([
+          matchId, sport, category, roundLabel, startDateTime, venue,
+          playTeams[i], playTeams[i + 1], '', '', '', '', '', 'รอแข่งขัน'
+        ]);
+      }
+    }
+
+    if (newRows.length > 0) {
+      matchSheet.getRange(matchSheet.getLastRow() + 1, 1, newRows.length, 14).setValues(newRows);
+    }
+
+    return {
+      success: true,
+      message: `สุ่มจับสลากจัดสาย "${sport} (${category})" รูปแบบ ${format} สำเร็จ! สร้างทั้งหมด ${newRows.length} คู่`
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: แก้ไขวัน/เวลา/สนาม/คู่แข่งขัน
+ */
+function updateMatchSchedule(matchData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const existing = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+    const target = existing.find(m => String(m.Match_ID) === String(matchData.matchId));
+    if (!target) throw new Error('ไม่พบข้อมูลคู่แข่งขัน');
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.MATCHES);
+    sheet.getRange(target._rowIndex, 4, 1, 5).setValues([[
+      String(matchData.roundGroup || target.Round_Group),
+      String(matchData.dateTime || ''),
+      String(matchData.venue || ''),
+      String(matchData.teamA || target.Team_A),
+      String(matchData.teamB || target.Team_B)
+    ]]);
+
+    return { success: true, message: `อัปเดตตารางแข่งขัน ${target.Match_ID} เรียบร้อย` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: บันทึกสกอร์รายคู่ คำนวณแต้ม (ชนะ 3, เสมอ 1, แพ้ 0) และอัปเดตเหรียญรางวัลอัตโนมัติ
+ */
+function recordMatchScore(scoreData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    verifyAuth_(auth, true);
+    const existing = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+    const target = existing.find(m => String(m.Match_ID) === String(scoreData.matchId));
+    if (!target) throw new Error('ไม่พบคู่แข่งขันที่ต้องการบันทึกสกอร์');
+
+    const scoreA = Number(scoreData.scoreA);
+    const scoreB = Number(scoreData.scoreB);
+    if (isNaN(scoreA) || isNaN(scoreB) || scoreA < 0 || scoreB < 0) {
+      throw new Error('กรุณากรอกคะแนนเป็นตัวเลขที่ถูกต้อง (0 ขึ้นไป)');
+    }
+
+    const teamA = String(target.Team_A);
+    const teamB = String(target.Team_B);
+    let pointsA = 0;
+    let pointsB = 0;
+    let winner = '';
+
+    if (scoreA > scoreB) {
+      pointsA = 3;
+      pointsB = 0;
+      winner = teamA;
+    } else if (scoreB > scoreA) {
+      pointsA = 0;
+      pointsB = 3;
+      winner = teamB;
+    } else {
+      if (scoreData.tieBreakerWinner && (scoreData.tieBreakerWinner === teamA || scoreData.tieBreakerWinner === teamB)) {
+        winner = scoreData.tieBreakerWinner;
+        pointsA = winner === teamA ? 3 : 0;
+        pointsB = winner === teamB ? 3 : 0;
+      } else {
+        pointsA = 1;
+        pointsB = 1;
+        winner = 'เสมอ';
+      }
+    }
+
+    const ss = getSpreadsheet_();
+    const matchSheet = ss.getSheetByName(SHEET_NAMES.MATCHES);
+    matchSheet.getRange(target._rowIndex, 9, 1, 6).setValues([[
+      scoreA, scoreB, pointsA, pointsB, winner, 'เสร็จสิ้น'
+    ]]);
+
+    const roundStr = String(target.Round_Group);
+    let medalMsg = '';
+    if (winner !== 'เสมอ' && (roundStr.indexOf('ชิงชนะเลิศ') !== -1 || roundStr.indexOf('ชิงอันดับ 3') !== -1)) {
+      const medalSheet = ss.getSheetByName(SHEET_NAMES.MEDALS);
+      const medals = readSheetAsObjects_(SHEET_NAMES.MEDALS);
+      const existingMedal = medals.find(
+        m => String(m.Sport) === String(target.Sport) && String(m.Category) === String(target.Category)
+      );
+
+      let gold = existingMedal ? String(existingMedal.Gold_School || '') : '';
+      let silver = existingMedal ? String(existingMedal.Silver_School || '') : '';
+      let bronze = existingMedal ? String(existingMedal.Bronze_School || '') : '';
+
+      if (roundStr.indexOf('ชิงชนะเลิศ') !== -1) {
+        gold = winner;
+        silver = winner === teamA ? teamB : teamA;
+        medalMsg = ` (อัปเดตเหรียญทอง: ${gold}, เหรียญเงิน: ${silver} อัตโนมัติ!)`;
+      } else if (roundStr.indexOf('ชิงอันดับ 3') !== -1) {
+        bronze = winner;
+        medalMsg = ` (อัปเดตเหรียญทองแดง: ${bronze} อัตโนมัติ!)`;
+      }
+
+      if (existingMedal) {
+        medalSheet.getRange(existingMedal._rowIndex, 3, 1, 3).setValues([[gold, silver, bronze]]);
+      } else {
+        medalSheet.appendRow([target.Sport, target.Category, gold, silver, bronze]);
+      }
+    }
+
+    return {
+      success: true,
+      message: `บันทึกผล ${teamA} ${scoreA} - ${scoreB} ${teamB} เรียบร้อย${medalMsg}`
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: บันทึก/แก้ไขสรุปเหรียญรางวัล (อันดับ 1-3)
+ */
+function saveMedalsResult(medalData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const sport = String(medalData.sport || '').trim();
+    const category = String(medalData.category || '').trim();
+    const gold = String(medalData.gold || '').trim();
+    const silver = String(medalData.silver || '').trim();
+    const bronze = String(medalData.bronze || '').trim();
+
+    if (!sport || !category) throw new Error('กรุณาเลือกชนิดกีฬาและรุ่นอายุ');
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.MEDALS);
+    const existing = readSheetAsObjects_(SHEET_NAMES.MEDALS);
+    const found = existing.find(m => String(m.Sport) === sport && String(m.Category) === category);
+
+    if (found) {
+      sheet.getRange(found._rowIndex, 1, 1, 5).setValues([[sport, category, gold, silver, bronze]]);
+    } else {
+      sheet.appendRow([sport, category, gold, silver, bronze]);
+    }
+    return { success: true, message: `บันทึกผลเหรียญรางวัล ${sport} (${category}) เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: บันทึก/สร้าง/แก้ไขเทมเพลตเกียรติบัตรหลายรูปแบบ (Multi-Template Certificate Studio)
+ */
+function saveCertTemplate(certData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    verifyAuth_(auth, true);
+    const ss = getSpreadsheet_();
+    let sheet = ss.getSheetByName(SHEET_NAMES.CERT);
+    if (!sheet) {
+      initFullSystem();
+      sheet = ss.getSheetByName(SHEET_NAMES.CERT);
+    }
+
+    const headers = [
+      'Template_ID', 'Template_Name', 'Assigned_School',
+      'Network_Name', 'Event_Title', 'Date_Text', 'Signer_Name',
+      'Signer_Position', 'Bg_Image_Base64_Or_Url', 'Signature_Image_Base64_Or_Url',
+      'Text_Color', 'Accent_Color'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
+    const bgUrl = persistImageForSheet_(certData.bgImageUrl, 'cert_bg');
+    const sigUrl = persistImageForSheet_(certData.signatureImageUrl, 'cert_sig');
+
+    const existing = readSheetAsObjects_(SHEET_NAMES.CERT);
+    let templateId = String(certData.templateId || '').trim();
+    const found = templateId ? existing.find(r => String(r.Template_ID) === templateId) : null;
+    if (!templateId) {
+      templateId = 'TPL-' + (Math.floor(Date.now() / 1000) % 100000);
+    }
+
+    const templateName = String(certData.templateName || 'รูปแบบเกียรติบัตรใหม่').trim();
+    const assignedSchool = String(certData.assignedSchool || 'ALL').trim() || 'ALL';
+
+    const rowValues = [
+      templateId,
+      templateName,
+      assignedSchool,
+      String(certData.networkName || '').trim(),
+      String(certData.eventTitle || '').trim(),
+      String(certData.dateText || '').trim(),
+      String(certData.signerName || '').trim(),
+      String(certData.signerPosition || '').trim(),
+      bgUrl,
+      sigUrl,
+      String(certData.textColor || '#0F172A').trim(),
+      String(certData.accentColor || '#B45309').trim()
+    ];
+
+    if (found) {
+      sheet.getRange(found._rowIndex, 1, 1, headers.length).setValues([rowValues]);
+      return { success: true, message: `อัปเดตรูปแบบเกียรติบัตร "${templateName}" เรียบร้อยแล้ว` };
+    } else {
+      sheet.appendRow(rowValues);
+      return { success: true, message: `สร้างรูปแบบเกียรติบัตร "${templateName}" สำเร็จ!` };
+    }
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: ลบรูปแบบเกียรติบัตร
+ */
+function deleteCertTemplate(templateId, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    if (String(templateId) === 'TPL-DEFAULT') {
+      throw new Error('ไม่สามารถลบเทมเพลตต้นฉบับมาตรฐาน (TPL-DEFAULT) ได้');
+    }
+    const existing = readSheetAsObjects_(SHEET_NAMES.CERT);
+    if (existing.length <= 1) {
+      throw new Error('ต้องมีรูปแบบเกียรติบัตรอย่างน้อย 1 รูปแบบในระบบ');
+    }
+    const found = existing.find(r => String(r.Template_ID) === String(templateId));
+    if (!found) throw new Error('ไม่พบรูปแบบเกียรติบัตรที่ต้องการลบ');
+    getSpreadsheet_().getSheetByName(SHEET_NAMES.CERT).deleteRow(found._rowIndex);
+    return { success: true, message: `ลบรูปแบบเกียรติบัตร "${found.Template_Name}" เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: รีเซ็ตเทมเพลตเกียรติบัตรกลับเป็นต้นฉบับมาตรฐาน
+ */
+function resetCertTemplate(auth) {
+  return saveCertTemplate(getDefaultCertTemplate_(), auth);
+}

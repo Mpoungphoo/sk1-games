@@ -1,0 +1,3530 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>⚡ SMART SPORTS AI - ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <?!= include('Stylesheet'); ?>
+  <style id="print-page-style"></style>
+</head>
+
+<body>
+
+  <div id="app-shell">
+    <!-- Compact Single-Row Navbar (<= 68px) -->
+    <nav class="navbar">
+      <div class="brand">
+        <span>⚡</span>
+        <span>SMART SPORTS AI</span>
+        <span class="ai-badge">v3.5</span>
+      </div>
+      <div class="nav-ticker">
+        <span>📣</span>
+        <span id="urgent-news-text" class="nav-ticker-text">กำลังโหลดประกาศล่าสุดจากศูนย์ประสานงาน...</span>
+        <div class="nav-ticker-links">
+          <a id="btn-rules-pdf" href="#" target="_blank" class="btn btn-outline btn-sm">📄 ระเบียบการ</a>
+          <a id="btn-map-pdf" href="#" target="_blank" class="btn btn-outline btn-sm">🗺️ แผนผัง</a>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <span id="nav-reg-pill" class="status-pill open">🟢 เปิดรับสมัคร</span>
+        <span id="nav-user-pill" class="user-pill" style="display:none;"></span>
+        <button id="btn-refresh-nav" class="btn btn-outline btn-sm" onclick="loadAllData(true)"><span
+            id="refresh-icon">🔄</span> รีเฟรช</button>
+        <button id="btn-login-nav" class="btn btn-primary btn-sm" onclick="openLoginModal()">🔐 เข้าสู่ระบบ</button>
+        <button id="btn-logout-nav" class="btn btn-danger btn-sm" style="display:none;" onclick="logoutUser()">🚪
+          ออกจากระบบ</button>
+      </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container" id="main-container">
+      <!-- Top Navigation Bar (Exact Required Order) -->
+      <div class="tab-bar" id="main-tab-bar">
+        <button class="tab-btn active" data-tab="medals" onclick="switchTab('medals', this)">🏆 เหรียญรางวัล</button>
+        <button class="tab-btn" data-tab="reg-status" id="tab-btn-reg-status" onclick="switchTab('reg-status', this)">📊
+          สถานะการลงทะเบียน</button>
+        <button class="tab-btn" data-tab="brackets" onclick="switchTab('brackets', this)">📅 สายและผลแข่ง</button>
+        <button class="tab-btn" data-tab="athletes" id="tab-btn-athletes" style="display:none;"
+          onclick="switchTab('athletes', this)">🏃 ทำเนียบนักกีฬา</button>
+        <button class="tab-btn" data-tab="reports" id="tab-btn-reports" style="display:none;"
+          onclick="switchTab('reports', this)">🏅 เกียรติบัตร</button>
+        <button class="tab-btn" data-tab="register" id="tab-btn-register" style="display:none;"
+          onclick="switchTab('register', this)">📝 ลงทะเบียน</button>
+        <button class="tab-btn" data-tab="admin" id="tab-btn-admin" style="display:none;"
+          onclick="switchTab('admin', this)">⚙️ จัดการระบบ (Admin)</button>
+        <button class="tab-btn" onclick="openManualModal()">📘 คู่มือ</button>
+      </div>
+
+      <!-- TAB: REGISTRATION STATUS (SPLIT VIEW) -->
+      <section id="tab-reg-status" class="tab-pane">
+        <div class="split-layout">
+          <aside class="split-sidebar">
+            <div class="split-sidebar-title">🏅 เลือกชนิดกีฬา</div>
+            <div id="reg-status-sidebar-list" class="sidebar-list"></div>
+          </aside>
+          <div class="split-main">
+            <div id="reg-status-dashboard-card" class="card" style="padding:1rem 1.15rem; margin-bottom:0;">
+              <div class="card-header" style="margin-bottom:0.85rem; padding-bottom:0.55rem;">
+                <div class="card-title" id="reg-dash-title">📊 สถานะการลงทะเบียนแยกตามชนิดกีฬาและรุ่นอายุ</div>
+                <span class="badge badge-cyan" id="reg-dash-hint">คลิกที่รายการเพื่อดูรายชื่อโรงเรียน</span>
+              </div>
+              <div id="reg-status-dashboard" class="reg-dash-grid" style="margin-bottom:0;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: MEDALS (SUB-TABS IN ONE VIEWPORT) -->
+      <section id="tab-medals" class="tab-pane active">
+        <div class="sub-tab-bar"
+          style="background:#FFF; padding:0.45rem; border-radius:12px; border:1px solid var(--border-light); box-shadow:var(--shadow-sm); margin-bottom:0.85rem;">
+          <button type="button" class="sub-tab-btn active" onclick="switchMedalsSubTab('standings', this)">🥇
+            ตารางอันดับเหรียญรางวัลรวมทุกโรงเรียน</button>
+          <button type="button" class="sub-tab-btn" onclick="switchMedalsSubTab('bysport', this)">🏅
+            สรุปเหรียญรางวัลแยกตามชนิดกีฬา</button>
+          <button type="button" class="sub-tab-btn" onclick="switchMedalsSubTab('referees', this)">⚖️
+            ทำเนียบคณะกรรมการตัดสิน</button>
+        </div>
+
+        <div id="medals-sub-standings" class="medals-subpane active">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div class="card-title">🏅 ตารางอันดับเหรียญรางวัลรวมทุกโรงเรียน</div>
+              <span class="badge badge-cyan" id="last-sync-badge">อัปเดตเรียลไทม์</span>
+            </div>
+            <div class="table-wrapper" id="medal-standings-table"></div>
+          </div>
+        </div>
+
+        <div id="medals-sub-bysport" class="medals-subpane">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div class="card-title">🏆 สรุปเหรียญรางวัลแยกตามชนิดกีฬา</div>
+              <select id="filter-medal-sport" class="form-control" style="max-width: 240px;"
+                onchange="renderMedalsTab()">
+                <option value="">ทุกชนิดกีฬา</option>
+              </select>
+            </div>
+            <div class="table-wrapper" id="medal-by-sport-table"></div>
+          </div>
+        </div>
+
+        <div id="medals-sub-referees" class="medals-subpane">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header">
+              <div class="card-title">⚖️ ทำเนียบคณะกรรมการตัดสิน</div>
+              <select id="filter-ref-sport" class="form-control" style="max-width:220px;"
+                onchange="renderRefereesTab()">
+                <option value="">ทุกชนิดกีฬา</option>
+              </select>
+            </div>
+            <div class="table-wrapper" id="referees-table-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BRACKETS & SCHEDULE (SPLIT VIEW) -->
+      <section id="tab-brackets" class="tab-pane">
+        <div class="split-layout">
+          <aside class="split-sidebar">
+            <div class="split-sidebar-title">📅 เลือกชนิดกีฬา / รุ่นอายุ</div>
+            <div style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.65rem;">
+              <select id="filter-bracket-sport" class="form-control" style="min-height:38px; font-size:0.84rem;"
+                onchange="onBracketSportFilterChange()">
+                <option value="">ทุกชนิดกีฬา</option>
+              </select>
+              <select id="filter-bracket-cat" class="form-control" style="min-height:38px; font-size:0.84rem;"
+                onchange="renderBracketsTab()">
+                <option value="">ทุกรุ่นอายุ</option>
+              </select>
+            </div>
+            <div id="bracket-sidebar-list" class="sidebar-list"></div>
+          </aside>
+          <div class="split-main">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <div class="card-title">📅 สายการแข่งขัน โปรแกรม และผลการแข่งขัน</div>
+              </div>
+              <div id="group-standings-container"></div>
+              <div id="matches-list-container" class="grid-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ATHLETES DIRECTORY (LOGIN REQUIRED + PRIVACY CONTROLLED) -->
+      <section id="tab-athletes" class="tab-pane">
+        <div id="ath-guest-gate" class="auth-gate-card" style="display:none;">
+          <div style="font-size:2.5rem; margin-bottom:0.5rem;">🔒</div>
+          <h3 style="margin-bottom:0.5rem;">กรุณาเข้าสู่ระบบเพื่อดูทำเนียบนักกีฬา</h3>
+          <p style="color:var(--text-muted); margin-bottom:1rem;">
+            ข้อมูลรายชื่อนักกีฬาและครูผู้ฝึกสอนสงวนสิทธิ์เฉพาะโรงเรียนที่เข้าสู่ระบบและผู้ดูแลระบบเท่านั้น</p>
+          <button class="btn btn-primary" onclick="openLoginModal()">🔐 เข้าสู่ระบบทันที</button>
+        </div>
+        <div id="ath-content" class="card">
+          <div class="card-header">
+            <div class="card-title" id="athletes-dir-title">🏃 ทำเนียบนักกีฬาและครูผู้ฝึกสอน</div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <select id="filter-ath-school" class="form-control" style="width:210px;" onchange="renderAthletesTab()">
+                <option value="">ทุกโรงเรียน</option>
+              </select>
+              <select id="filter-ath-sport" class="form-control" style="width:180px;" onchange="renderAthletesTab()">
+                <option value="">ทุกชนิดกีฬา</option>
+              </select>
+            </div>
+          </div>
+          <div id="athletes-directory-container" class="grid-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: E-CERTIFICATE & REPORTS (LOGIN REQUIRED) -->
+      <section id="tab-reports" class="tab-pane">
+        <div id="cert-guest-gate" class="auth-gate-card" style="display:none; margin-bottom:1.25rem;">
+          <div style="font-size:2.5rem; margin-bottom:0.5rem;">🏅</div>
+          <h3 style="margin-bottom:0.5rem;">กรุณาเข้าสู่ระบบเพื่อออกเกียรติบัตรและส่งออกรายงาน</h3>
+          <p style="color:var(--text-muted); margin-bottom:1rem;">ระบบเกียรติบัตรออนไลน์และส่งออกรายงาน (CSV / PDF)
+            สงวนสิทธิ์เฉพาะบัญชีโรงเรียนและผู้ดูแลระบบเท่านั้น</p>
+          <button class="btn btn-primary" onclick="openLoginModal()">🔐 เข้าสู่ระบบทันที</button>
+        </div>
+
+        <div id="cert-content">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">🏅 ระบบออกเกียรติบัตรออนไลน์ (E-Certificate A4 แนวนอน)</div>
+                <small id="cert-active-tpl-badge" style="color:var(--blue-primary); font-weight:600;"></small>
+              </div>
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="btn btn-outline" onclick="printCertificateA4()">🖨️ พิมพ์เฉพาะคนที่เลือก</button>
+                <button class="btn btn-primary" onclick="printAllCertificatesA4()">🖨️ พิมพ์เกียรติบัตรทั้งหมดรวดเดียว
+                  (ตามตัวกรอง)</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">🏫 ชื่อโรงเรียน (ล็อกตามสิทธิ์ที่เข้าสู่ระบบ)</label>
+                <select id="cert-school-filter" class="form-control" onchange="populateCertRecipients()"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">🏅 ประเภทกีฬา / รุ่นอายุ</label>
+                <select id="cert-sport-filter" class="form-control" onchange="populateCertRecipients()"></select>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:1rem;">
+              <div class="form-group">
+                <label class="form-label">ประเภทผู้รับเกียรติบัตร</label>
+                <select id="cert-type" class="form-control" onchange="populateCertRecipients()">
+                  <option value="winner">🏆 นักกีฬาและครูผู้ฝึกสอนที่ได้รับรางวัล (อันดับ 1-3)</option>
+                  <option value="referee">⚖️ คณะกรรมการตัดสิน</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">เลือกรายชื่อผู้รับ (ดึงจากฐานข้อมูลเท่านั้น ป้องกันการปลอมแปลง)</label>
+                <select id="cert-recipient-select" class="form-control" onchange="updateCertPreview()"></select>
+              </div>
+            </div>
+
+            <div class="cert-preview-scroll">
+              <div id="cert-preview-canvas" class="cert-canvas"></div>
+            </div>
+          </div>
+
+          <div class="card" id="reports-export-card">
+            <div class="card-header">
+              <div class="card-title" id="reports-export-title">📥 ส่งออกรายงาน (CSV / PDF)</div>
+            </div>
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+              <button class="btn btn-success" onclick="exportCSV('athletes')">🏃 Export ทะเบียนนักกีฬา (CSV
+                UTF-8)</button>
+              <button class="btn btn-success" onclick="exportCSV('referees')">⚖️ Export กรรมการตัดสิน (CSV
+                UTF-8)</button>
+              <button class="btn btn-success" onclick="exportCSV('matches')">⚔️ Export ผลการแข่งขัน (CSV UTF-8)</button>
+              <button class="btn btn-success" onclick="exportCSV('medals')">📊 Export เหรียญรางวัล (CSV UTF-8)</button>
+              <button class="btn btn-primary" onclick="printSummaryReportA4()">🖨️ พิมพ์รายงานสรุปผล (PDF A4)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📚 คลังเอกสาร PDF จากศูนย์ประสานงาน</div>
+          </div>
+          <div class="table-wrapper" id="public-docs-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: REGISTRATION (LOGGED-IN SCHOOL / ADMIN — TOP SUB-TABS) -->
+      <section id="tab-register" class="tab-pane">
+        <div id="reg-workspace">
+          <div class="sub-tab-bar"
+            style="background:#FFF; padding:0.5rem; border-radius:12px; border:1px solid var(--border-light); box-shadow:var(--shadow-sm);">
+            <button type="button" class="sub-tab-btn active" id="reg-subbtn-athletes"
+              onclick="switchRegSubTab('athletes', this)">➕ กรอกลงทะเบียนนักกีฬา</button>
+            <button type="button" class="sub-tab-btn" id="reg-subbtn-referees"
+              onclick="switchRegSubTab('referees', this)">🧑‍⚖️ ลงทะเบียนกรรมการตัดสิน</button>
+            <button type="button" class="sub-tab-btn" id="reg-subbtn-status"
+              onclick="switchRegSubTab('status', this)">📊
+              สถานะการส่งรายชื่อ</button>
+          </div>
+
+          <!-- Reg Sub 1: Athlete Registration Form -->
+          <div id="reg-sub-athletes" class="reg-subpane">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title" id="reg-form-title">📝 ลงทะเบียนทีมนักกีฬา</div>
+                <span id="reg-lock-badge" class="status-pill open">🟢 เปิดรับสมัคร</span>
+              </div>
+
+              <div id="reg-closed-alert"
+                style="display:none; background:var(--rose-soft); border:1px solid #FCA5A5; border-radius:12px; padding:0.9rem; margin-bottom:1rem; color:#991B1B; font-weight:500;">
+                🔒 ขณะนี้ระบบปิดรับสมัครชั่วคราว (Registration Locked) โรงเรียนไม่สามารถเพิ่ม แก้ไข หรือลบข้อมูลได้
+              </div>
+
+              <input type="hidden" id="reg-edit-id" value="">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">🏫 ชื่อโรงเรียน</label>
+                  <select id="reg-school" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🏅 ชนิดกีฬา & รุ่นอายุ</label>
+                  <select id="reg-sport-cat" class="form-control" onchange="onRegSportChange()"></select>
+                </div>
+              </div>
+
+              <div id="reg-quota-info"
+                style="background:var(--blue-soft); border:1px solid var(--border-blue); border-radius:10px; padding:0.75rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; font-size:0.88rem;">
+                <span id="reg-quota-text" style="font-weight:600; color:var(--blue-dark);">โควต้า: -</span>
+                <span id="reg-count-text" style="font-weight:700; color:var(--blue-primary);">จำนวนปัจจุบัน: 0 คน</span>
+              </div>
+
+              <!-- Multiple Coaches Section -->
+              <div
+                style="margin:0.75rem 0 0.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <label class="form-label" style="margin:0;">👨‍🏫 รายชื่อครูผู้ฝึกสอน (เพิ่มได้มากกว่า 1 คน)</label>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addCoachRow()">➕
+                  เพิ่มครูผู้ฝึกสอน</button>
+              </div>
+              <div id="reg-coaches-list" style="margin-bottom:1rem;"></div>
+
+              <!-- Players Section -->
+              <div
+                style="margin:0.75rem 0 0.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <label class="form-label" style="margin:0;">👥 รายชื่อนักกีฬา (ชื่อ-สกุล | ระดับชั้น |
+                  รหัสประจำตัว)</label>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addPlayerRow()">➕ เพิ่มนักกีฬา</button>
+              </div>
+              <div id="reg-players-list"></div>
+
+              <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:1rem;">
+                <button type="button" id="btn-submit-reg" class="btn btn-primary" onclick="submitRegistration()">💾
+                  บันทึกการลงทะเบียน</button>
+                <button type="button" id="btn-cancel-edit" class="btn btn-outline" style="display:none;"
+                  onclick="resetRegForm()">❌ ยกเลิกการแก้ไข</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reg Sub 2: School Referee Registration -->
+          <div id="reg-sub-referees" class="reg-subpane" style="display:none;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">⚖️ ลงทะเบียนกรรมการตัดสินประจำโรงเรียน (Referees)</div>
+                <span class="badge badge-purple">เพิ่มได้ไม่จำกัดจำนวนคน</span>
+              </div>
+              <div class="grid-4" style="margin-bottom:0.75rem;">
+                <div class="form-group">
+                  <label class="form-label">🏫 สังกัดโรงเรียน</label>
+                  <select id="school-ref-school" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🏅 ชนิดกีฬา (จากระบบ)</label>
+                  <select id="school-ref-sport" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">👤 ชื่อ-สกุล กรรมการตัดสิน</label>
+                  <input type="text" id="school-ref-name" class="form-control" placeholder="นาย/นาง/นางสาว...">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🏷️ ตำแหน่งหน้าที่</label>
+                  <input type="text" id="school-ref-pos" class="form-control"
+                    placeholder="เช่น ผู้ตัดสิน, กรรมการเทคนิค">
+                </div>
+              </div>
+              <button type="button" id="btn-add-school-ref" class="btn btn-primary" style="margin-bottom:1rem;"
+                onclick="saveSchoolReferee()">➕ เพิ่มรายชื่อกรรมการตัดสิน</button>
+              <div class="table-wrapper" id="school-refs-table"></div>
+            </div>
+          </div>
+
+          <!-- Reg Sub 3: Registered Teams & Catering Summary -->
+          <div id="reg-sub-status" class="reg-subpane" style="display:none;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📋 รายการทีมที่ลงทะเบียนแล้ว</div>
+              </div>
+              <div id="my-teams-container"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">🍱 สรุปยอดบุคลากรของโรงเรียน (สำหรับจัดเตรียมอาหารและน้ำดื่ม)</div>
+              </div>
+              <div id="school-catering-summary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SUPER ADMIN CONTROL PANEL -->
+      <section id="tab-admin" class="tab-pane">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">👑 Super Admin Control Panel</div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="runInitSystem()">🛠️ ตรวจสอบ/สร้างชีตหลัก</button>
+              <button class="btn btn-warning btn-sm" onclick="runResetTestData()">🧹 ล้างข้อมูลทดสอบทั้งหมด
+                (เตรียมเปิดรับสมัครจริง)</button>
+              <button class="btn btn-danger btn-sm" onclick="runResetCleanSystem()">🔄 รีเซ็ตระบบทั้งหมด</button>
+            </div>
+          </div>
+
+          <div class="sub-tab-bar">
+            <button class="sub-tab-btn active" onclick="switchAdminSubTab('config', this)">🔒 ตั้งค่า & ประกาศ</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('catering', this)">🍱 สรุปยอดอาหาร &
+              งบประมาณ</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('docs', this)">📁 จัดการเอกสาร PDF</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('certstudio', this)">🎨 Certificate Studio</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('draw', this)">🎲 จัดสาย & สกอร์</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('medals', this)">🥇 เหรียญรางวัล</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('users', this)">🏫 บัญชีโรงเรียน</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('refs', this)">⚖️ กรรมการตัดสิน</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('quotas', this)">🏅 โควต้ากีฬา</button>
+          </div>
+
+          <!-- Admin Sub 1: Config -->
+          <div id="admin-sub-config" class="admin-subpane active">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">สถานะการรับสมัครนักกีฬา (Registration Lock)</label>
+                <select id="adm-reg-open" class="form-control">
+                  <option value="TRUE">🟢 เปิดรับสมัคร (TRUE)</option>
+                  <option value="FALSE">🔴 ปิดรับสมัคร (FALSE)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">URL ระเบียบการแข่งขัน (PDF)</label>
+                <input type="text" id="adm-rules-url" class="form-control">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">URL แผนผังสนามแข่งขัน (PDF)</label>
+                <input type="text" id="adm-map-url" class="form-control">
+              </div>
+              <div class="form-group">
+                <label class="form-label">URL คู่มือระบบฉบับเต็ม (Google Drive PDF)</label>
+                <input type="text" id="adm-manual-url" class="form-control" placeholder="https://drive.google.com/...">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">🏷️ เลขเวอร์ชันระบบ (Version)</label>
+                <input type="text" id="adm-version" class="form-control" placeholder="v3.0 (School Revision Edition)">
+              </div>
+              <div class="form-group">
+                <label class="form-label">📅 วันที่อัปเดตล่าสุด (Last_Updated)</label>
+                <input type="text" id="adm-last-updated" class="form-control" placeholder="13 ธ.ค. 2569">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">📣 ป้ายประกาศด่วน (Urgent News)</label>
+              <textarea id="adm-urgent-news" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">📝 บันทึกการอัปเดตระบบ (Release Notes / Changelog)</label>
+              <textarea id="adm-changelog" class="form-control" rows="5"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveAdminConfig()">💾 บันทึกการตั้งค่าระบบ</button>
+          </div>
+
+          <!-- Admin Sub 2: PDF Document Manager -->
+          <div id="admin-sub-docs" class="admin-subpane">
+            <div class="upload-zone">
+              <h4 style="margin-bottom:0.75rem; color:var(--blue-dark);">📤 อัปโหลดเอกสาร PDF ลง Google Drive
+                (แยกโฟลเดอร์อัตโนมัติ)</h4>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">ชื่อเอกสาร (ระบบเติม .pdf ให้อัตโนมัติ)</label>
+                  <input type="text" id="pdf-title-input" class="form-control"
+                    placeholder="เช่น ระเบียบการแข่งขันกีฬาเครือข่าย 2569">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">หมวดหมู่ / โฟลเดอร์จัดเก็บ</label>
+                  <select id="pdf-cat-select" class="form-control">
+                    <option value="01_ระเบียบการแข่งขัน">📁 01_ระเบียบการแข่งขัน</option>
+                    <option value="02_แผนผังสนามและเอกสารอื่นๆ">📁 02_แผนผังสนามและเอกสารอื่นๆ</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">เลือกไฟล์ PDF (ขนาดไม่เกิน 15 MB)</label>
+                  <input type="file" id="pdf-file-input" class="form-control" accept="application/pdf">
+                </div>
+              </div>
+              <button type="button" id="btn-upload-pdf" class="btn btn-primary" onclick="uploadPdfFile()">☁️ อัปโหลด PDF
+                &
+                เปิดสิทธิ์สาธารณะ</button>
+            </div>
+            <h4 style="margin-bottom:0.65rem;">📚 รายการเอกสาร PDF ที่อัปโหลดแล้ว</h4>
+            <div class="table-wrapper" id="admin-docs-table"></div>
+          </div>
+
+          <!-- Admin Sub 3: Multi-Template Certificate Studio -->
+          <div id="admin-sub-certstudio" class="admin-subpane">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+              <h4 style="color:var(--blue-dark);">📚 รายการรูปแบบเกียรติบัตรในระบบ (Multi-Template)</h4>
+              <button type="button" class="btn btn-primary btn-sm" onclick="newStudioTemplate()">➕
+                สร้างรูปแบบเกียรติบัตรใหม่</button>
+            </div>
+            <div class="table-wrapper" id="studio-tpl-table" style="margin-bottom:1rem;"></div>
+
+            <div class="upload-zone">
+              <h4 style="margin-bottom:0.75rem; color:var(--blue-dark);" id="studio-editor-heading">🎨 Certificate
+                Studio -
+                แก้ไข/ออกแบบเกียรติบัตร</h4>
+              <input type="hidden" id="studio-tpl-id" value="TPL-DEFAULT">
+              <div class="grid-2" style="margin-bottom:0.5rem;">
+                <div class="form-group">
+                  <label class="form-label">🏷️ ชื่อรูปแบบเกียรติบัตร (Template_Name)</label>
+                  <input type="text" id="studio-tpl-name" class="form-control"
+                    placeholder="เช่น แบบมาตรฐาน 2569 หรือ แบบเฉพาะโรงเรียน...">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🏫 ผูกกับโรงเรียน (Assigned_School)</label>
+                  <select id="studio-tpl-school" class="form-control"></select>
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">ชื่อเครือข่าย / หน่วยงาน (Network_Name)</label>
+                  <input type="text" id="studio-network" class="form-control" oninput="updateStudioPreview()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ชื่องานแข่งขัน (Event_Title)</label>
+                  <input type="text" id="studio-event" class="form-control" oninput="updateStudioPreview()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ข้อความวันที่ (Date_Text)</label>
+                  <input type="text" id="studio-date" class="form-control" oninput="updateStudioPreview()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ชื่อผู้ลงนาม (Signer_Name)</label>
+                  <input type="text" id="studio-signer-name" class="form-control" oninput="updateStudioPreview()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ตำแหน่งผู้ลงนาม (Signer_Position)</label>
+                  <input type="text" id="studio-signer-pos" class="form-control" oninput="updateStudioPreview()">
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label">สีตัวอักษรหลัก</label>
+                    <input type="color" id="studio-text-color" class="form-control" value="#0F172A"
+                      oninput="updateStudioPreview()">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">สีเน้น / กรอบ</label>
+                    <input type="color" id="studio-accent-color" class="form-control" value="#B45309"
+                      oninput="updateStudioPreview()">
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">🖼️ อัปโหลดภาพพื้นหลังเกียรติบัตร (PNG/JPG แนวนอน A4)</label>
+                  <input type="file" id="studio-bg-file" class="form-control" accept="image/png,image/jpeg"
+                    onchange="handleStudioImageUpload(this, 'bg')">
+                  <input type="hidden" id="studio-bg-url">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">✍️ อัปโหลดลายเซ็นอิเล็กทรอนิกส์ (PNG พื้นหลังโปร่งใส)</label>
+                  <input type="file" id="studio-sig-file" class="form-control" accept="image/png"
+                    onchange="handleStudioImageUpload(this, 'sig')">
+                  <input type="hidden" id="studio-sig-url">
+                </div>
+              </div>
+
+              <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:0.5rem;">
+                <button type="button" class="btn btn-outline" onclick="updateStudioPreview(true)">👁️
+                  ดูตัวอย่างเกียรติบัตร
+                  (Live Preview)</button>
+                <button type="button" class="btn btn-warning" onclick="resetStudioToDefault()">🔄
+                  รีเซ็ตกลับเป็นต้นฉบับมาตรฐาน</button>
+                <button type="button" id="btn-save-studio" class="btn btn-primary" onclick="saveStudioTemplate()">💾
+                  บันทึกเทมเพลตเกียรติบัตร</button>
+              </div>
+            </div>
+
+            <div class="cert-preview-scroll">
+              <div id="studio-cert-preview"></div>
+            </div>
+          </div>
+
+          <!-- Admin Sub 4: Auto Bracket & Match Score -->
+          <div id="admin-sub-draw" class="admin-subpane">
+            <div class="upload-zone">
+              <h4 style="margin-bottom:0.75rem; color:var(--blue-dark);">🎲 สุ่มจับสลากจัดสายการแข่งขันอัตโนมัติ (Auto
+                Bracket & Draw)</h4>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">เลือกรายการกีฬา & รุ่น</label>
+                  <select id="draw-sport-cat" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">รูปแบบการจัดสาย</label>
+                  <select id="draw-format" class="form-control">
+                    <option value="">ใช้ตามค่าเริ่มต้นของกีฬา</option>
+                    <option value="แบ่งสายพบกันหมด">แบ่งสายพบกันหมด (สาย A, B, C...)</option>
+                    <option value="แพ้คัดออก">แพ้คัดออก (Knockout + สุ่มบาย)</option>
+                    <option value="ชิงชนะเลิศ">ชิงชนะเลิศโดยตรง</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">วัน/เวลาเริ่มต้น</label>
+                  <input type="text" id="draw-datetime" class="form-control" value="15/12/2569 09:00">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">สนามแข่งขัน</label>
+                  <input type="text" id="draw-venue" class="form-control" value="สนาม 1">
+                </div>
+                <div class="form-group" style="display:flex; align-items:flex-end;">
+                  <label
+                    style="display:flex; align-items:center; gap:0.5rem; font-size:0.86rem; cursor:pointer; padding-bottom:0.6rem;">
+                    <input type="checkbox" id="draw-clear" checked> ล้างสายเดิมของรายการนี้ก่อนสุ่มใหม่
+                  </label>
+                </div>
+                <div class="form-group" style="display:flex; align-items:flex-end;">
+                  <button class="btn btn-primary" style="width:100%;" onclick="runAutoDraw()">🎲
+                    สุ่มจับสลากจัดสายทันที</button>
+                </div>
+              </div>
+            </div>
+
+            <h4 style="margin-bottom:0.75rem;">📝 จัดการตารางและบันทึกสกอร์รายคู่</h4>
+            <div class="table-wrapper" id="admin-matches-table"></div>
+          </div>
+
+          <!-- Admin Sub 5: Medals -->
+          <div id="admin-sub-medals" class="admin-subpane">
+            <div class="grid-4" style="margin-bottom:1rem;">
+              <div class="form-group">
+                <label class="form-label">รายการกีฬา & รุ่น</label>
+                <select id="adm-medal-sportcat" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">🥇 เหรียญทอง</label>
+                <select id="adm-medal-gold" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">🥈 เหรียญเงิน</label>
+                <select id="adm-medal-silver" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">🥉 เหรียญทองแดง</label>
+                <select id="adm-medal-bronze" class="form-control"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveAdminMedal()">💾 บันทึก/อัปเดตเหรียญรางวัล</button>
+          </div>
+
+          <!-- Admin Sub 6: Users -->
+          <div id="admin-sub-users" class="admin-subpane">
+            <div class="grid-4" style="margin-bottom:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" id="adm-u-name" class="form-control" placeholder="เช่น nongwa">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Password (หรือรีเซ็ต)</label>
+                <input type="text" id="adm-u-pass" class="form-control" placeholder="รหัสผ่าน">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สิทธิ์ (Role)</label>
+                <select id="adm-u-role" class="form-control">
+                  <option value="School">School</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">ชื่อโรงเรียน / หน่วยงาน</label>
+                <input type="text" id="adm-u-school" class="form-control" placeholder="โรงเรียน...">
+              </div>
+            </div>
+            <button class="btn btn-primary" style="margin-bottom:1rem;" onclick="saveAdminUser()">💾 เพิ่ม /
+              อัปเดตบัญชี</button>
+            <div class="table-wrapper" id="admin-users-table"></div>
+          </div>
+
+          <!-- Admin Sub 7: Referees -->
+          <div id="admin-sub-refs" class="admin-subpane">
+            <input type="hidden" id="adm-ref-id">
+            <div class="grid-4" style="margin-bottom:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">ชื่อ-สกุล กรรมการ</label>
+                <input type="text" id="adm-ref-name" class="form-control" placeholder="นาย/นาง...">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ตำแหน่ง</label>
+                <input type="text" id="adm-ref-pos" class="form-control" placeholder="กรรมการผู้ตัดสิน">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ชนิดกีฬา</label>
+                <input type="text" id="adm-ref-sport" class="form-control" placeholder="ฟุตบอล">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สังกัดโรงเรียน</label>
+                <input type="text" id="adm-ref-school" class="form-control" placeholder="โรงเรียน...">
+              </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+              <button class="btn btn-primary" onclick="saveAdminReferee()">💾 บันทึกข้อมูลกรรมการ</button>
+              <button class="btn btn-outline" onclick="clearRefForm()">ล้างฟอร์ม</button>
+            </div>
+            <div class="table-wrapper" id="admin-refs-table"></div>
+          </div>
+
+          <!-- Admin Sub 8: Quotas -->
+          <div id="admin-sub-quotas" class="admin-subpane">
+            <input type="hidden" id="adm-q-orig-sport">
+            <input type="hidden" id="adm-q-orig-cat">
+            <div class="grid-4" style="margin-bottom:0.75rem;">
+              <div class="form-group">
+                <label class="form-label">ชนิดกีฬา</label>
+                <input type="text" id="adm-q-sport" class="form-control" placeholder="เช่น บาสเกตบอล">
+              </div>
+              <div class="form-group">
+                <label class="form-label">รุ่นอายุ / ประเภท</label>
+                <input type="text" id="adm-q-cat" class="form-control" placeholder="เช่น ป.4-6 ชาย">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ต่ำสุด (Min) / สูงสุด (Max)</label>
+                <div style="display:flex; gap:0.4rem;">
+                  <input type="number" id="adm-q-min" class="form-control" value="5" min="1">
+                  <input type="number" id="adm-q-max" class="form-control" value="12" min="1">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">รูปแบบการแข่ง</label>
+                <select id="adm-q-format" class="form-control">
+                  <option value="แบ่งสายพบกันหมด">แบ่งสายพบกันหมด</option>
+                  <option value="แพ้คัดออก">แพ้คัดออก</option>
+                  <option value="ชิงชนะเลิศ">ชิงชนะเลิศ</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+              <button class="btn btn-primary" onclick="saveAdminQuota()">💾 เพิ่ม / อัปเดตโควต้ากีฬา</button>
+              <button class="btn btn-outline" onclick="clearQuotaForm()">ล้างฟอร์ม</button>
+            </div>
+            <div class="table-wrapper" id="admin-quotas-table"></div>
+          </div>
+
+          <!-- Admin Sub 9: Catering & Budget Summary -->
+          <div id="admin-sub-catering" class="admin-subpane">
+            <div class="upload-zone">
+              <h4 style="margin-bottom:0.75rem; color:var(--blue-dark);">💰 เครื่องมือคำนวณงบประมาณอาหารและน้ำดื่ม
+                (Real-time)</h4>
+              <div class="grid-4">
+                <div class="form-group">
+                  <label class="form-label">🍱 ค่าอาหารกล่อง (บาท/คน/มื้อ)</label>
+                  <input type="number" id="cat-meal-price" class="form-control" value="50" min="0"
+                    oninput="renderCateringSummary()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🍽️ จำนวนมื้ออาหาร</label>
+                  <input type="number" id="cat-meal-count" class="form-control" value="2" min="1"
+                    oninput="renderCateringSummary()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">🥤 ค่าน้ำดื่ม/เครื่องดื่ม (บาท/คน)</label>
+                  <input type="number" id="cat-drink-price" class="form-control" value="15" min="0"
+                    oninput="renderCateringSummary()">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">📦 งบสำรอง/อื่นๆ (บาท)</label>
+                  <input type="number" id="cat-reserve" class="form-control" value="0" min="0"
+                    oninput="renderCateringSummary()">
+                </div>
+              </div>
+              <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:0.5rem;">
+                <button type="button" class="btn btn-primary" onclick="printCateringA4()">🖨️
+                  พิมพ์ใบสรุปยอดอาหารและงบประมาณ
+                  (A4)</button>
+                <button type="button" class="btn btn-success" onclick="exportCateringCSV()">📥 ส่งออก Excel
+                  (.csv)</button>
+              </div>
+            </div>
+            <div id="catering-summary-totals" style="margin-bottom:1rem;"></div>
+            <div class="table-wrapper" id="catering-summary-table"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>⚡ SMART SPORTS AI — ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน</span>
+      <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openManualModal()">📘 คู่มือการใช้งาน</button>
+        <button type="button" id="footer-version-badge" class="version-badge" onclick="openChangelogModal()">🏷️ Version
+          v3.0 (School Revision Edition) • อัปเดตล่าสุด: 13 ธ.ค. 2569</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- LOGIN MODAL -->
+  <div id="login-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔐 เข้าสู่ระบบ Smart Sports AI</h3>
+        <button class="modal-close" onclick="closeModal('login-modal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อผู้ใช้ (Username)</label>
+        <input type="text" id="login-username" class="form-control" placeholder="เช่น nongwa หรือ admin">
+      </div>
+      <div class="form-group">
+        <label class="form-label">รหัสผ่าน (Password)</label>
+        <input type="password" id="login-password" class="form-control" placeholder="กรอกรหัสผ่าน"
+          onkeydown="if(event.key==='Enter') submitLogin()">
+      </div>
+      <button class="btn btn-primary" style="width:100%; margin-top:0.5rem;"
+        onclick="submitLogin()">เข้าสู่ระบบ</button>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.9rem; text-align:center;">
+        💡 บัญชีตัวอย่าง: <code>admin / admin1234</code> หรือ <code>nongwa / 1234</code>
+      </p>
+    </div>
+  </div>
+
+  <!-- SCORE / SCHEDULE MODAL -->
+  <div id="match-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="match-modal-title">📝 บันทึกผลการแข่งขัน</h3>
+        <button class="modal-close" onclick="closeModal('match-modal')">✕</button>
+      </div>
+      <input type="hidden" id="mm-match-id">
+      <div class="form-group">
+        <label class="form-label">รอบ / สายการแข่งขัน</label>
+        <input type="text" id="mm-round" class="form-control">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">วัน/เวลา</label>
+          <input type="text" id="mm-datetime" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">สนามแข่งขัน</label>
+          <input type="text" id="mm-venue" class="form-control">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" id="mm-label-a">คะแนน ทีม A</label>
+          <input type="number" id="mm-score-a" class="form-control" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="mm-label-b">คะแนน ทีม B</label>
+          <input type="number" id="mm-score-b" class="form-control" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">กรณีเสมอในรอบแพ้คัดออก/ชิงชนะเลิศ (เลือกผู้ชนะจุดโทษ/ตัดสิน)</label>
+        <select id="mm-tiebreaker" class="form-control">
+          <option value="">-- คำนวณตามคะแนน (เสมอ = แบ่ง 1 แต้ม) --</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:0.5rem; margin-top:1rem; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="flex:1;" onclick="submitMatchScore()">🏆 บันทึกสกอร์ & คำนวณแต้ม</button>
+        <button class="btn btn-outline" onclick="submitMatchScheduleOnly()">📅 บันทึกเฉพาะเวลา/สนาม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTERED SCHOOLS POPUP MODAL (FOR GUEST/ADMIN) -->
+  <div id="sport-schools-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="ssm-title">🏫 รายชื่อโรงเรียนที่ลงทะเบียน</h3>
+        <button class="modal-close" onclick="closeModal('sport-schools-modal')">✕</button>
+      </div>
+      <div id="ssm-body"></div>
+    </div>
+  </div>
+
+  <!-- CHANGELOG MODAL -->
+  <div id="changelog-modal" class="modal-overlay">
+    <div class="modal-box wide" style="max-width:720px;">
+      <div class="modal-header">
+        <h3>📋 บันทึกการอัปเดตระบบ (Release Notes / Changelog)</h3>
+        <button class="modal-close" onclick="closeModal('changelog-modal')">✕</button>
+      </div>
+      <div
+        style="margin-bottom:0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <span id="changelog-version-pill" class="badge badge-purple">Version v3.0</span>
+        <span id="changelog-date-pill" style="font-size:0.82rem; color:var(--text-muted);">อัปเดตล่าสุด: -</span>
+      </div>
+      <pre id="changelog-body" class="changelog-pre"></pre>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE USER MANUAL MODAL -->
+  <div id="manual-modal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div>
+          <h3>📘 คู่มือการใช้งานระบบ SMART SPORTS AI</h3>
+          <div id="manual-version-sub" style="font-size:0.82rem; color:var(--blue-primary); font-weight:600;">Version
+            v3.0 • อัปเดตล่าสุด: -</div>
+        </div>
+        <button class="modal-close" onclick="closeModal('manual-modal')">✕</button>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="printManualA4()">🖨️ พิมพ์ / บันทึกคู่มือเป็น PDF
+          (A4)</button>
+        <a id="btn-manual-drive-pdf" href="#" target="_blank" class="btn btn-success btn-sm">📥 ดาวน์โหลดคู่มือ PDF
+          ฉบับเต็ม (Drive)</a>
+      </div>
+
+      <div id="manual-interactive-body">
+        <div class="manual-block">
+          <h4>🏫 คู่มือสำหรับตัวแทน 9 โรงเรียน (School User)</h4>
+          <ol>
+            <li>กดปุ่ม <strong>🔐 เข้าสู่ระบบ</strong> มุมขวาบน และกรอก Username / Password ของโรงเรียน
+              (ระบบจะล็อกชื่อโรงเรียนให้อัตโนมัติ)</li>
+            <li>ตรวจสอบการ์ดสถานะด้านบนว่ากีฬารุ่นใด <strong>✅ ลงทะเบียนแล้ว (นักกีฬา X คน / ผู้ฝึกสอน Y คน)</strong>
+              หรือ <strong>⚠️ ยังไม่ได้ลงทะเบียน</strong></li>
+            <li>เข้าแท็บ <strong>📝 ลงทะเบียน</strong> จะพบ 3 แท็บย่อยด้านบนสุด:
+              <ul>
+                <li><strong>➕ กรอกลงทะเบียนนักกีฬา:</strong> เพิ่มครูผู้ฝึกสอนได้มากกว่า 1 คน
+                  และกรอกรายชื่อนักกีฬาตามโควต้า Min–Max
+                  (ระบบตรวจจับรายชื่อนักกีฬาซ้ำซ้อนให้อัตโนมัติทั้งทีมเดียวกันและข้ามรายการ)</li>
+                <li><strong>🧑‍⚖️ ลงทะเบียนกรรมการตัดสิน:</strong>
+                  เพิ่มรายชื่อกรรมการตัดสินประจำโรงเรียนได้ไม่จำกัดจำนวน
+                  เลือกชนิดกีฬาจากระบบและเชื่อมเข้าเกียรติบัตรอัตโนมัติ</li>
+                <li><strong>📊 สถานะการส่งรายชื่อ:</strong> ดูรายชื่อทีมที่ลงทะเบียนแล้ว แก้ไข/ลบ และดูสรุปยอดบุคลากร
+                  (สำหรับจัดเตรียมอาหารและน้ำดื่ม)</li>
+              </ul>
+            </li>
+            <li>แท็บ <strong>🏃 ทำเนียบนักกีฬา</strong> จะแสดงเฉพาะนักกีฬาและครูผู้ฝึกสอนของโรงเรียนตนเองเท่านั้น
+              (เพื่อความเป็นส่วนตัวของข้อมูล)</li>
+            <li>แท็บ <strong>🏅 เกียรติบัตร</strong> ระบบดึงรูปแบบเกียรติบัตรที่ผูกกับโรงเรียนอัตโนมัติ (หรือค่าเริ่มต้น
+              ALL) สามารถเลือกพิมพ์ทีละคน หรือกด <strong>🖨️ พิมพ์เกียรติบัตรทั้งหมดรวดเดียว</strong> (A4
+              แนวนอนเรียงหน้าอัตโนมัติ) และส่งออกรายงาน CSV/PDF เฉพาะโรงเรียนตนเองได้</li>
+          </ol>
+        </div>
+
+        <div class="manual-block">
+          <h4>👑 คู่มือสำหรับคณะกรรมการกลาง (Super Admin)</h4>
+          <ul>
+            <li><strong>🔒 ตั้งค่า &amp; ประกาศ / ล้างข้อมูล:</strong> เปิด-ปิดรับสมัคร, แก้ไขประกาศด่วน, อัปเดต
+              Version/Changelog และปุ่ม <strong>🧹 ล้างข้อมูลทดสอบทั้งหมด</strong> (ยืนยัน 2 ชั้นพร้อมรหัสผ่าน Admin)
+              เพื่อเตรียมเปิดรับสมัครจริง</li>
+            <li><strong>🍱 สรุปยอดอาหาร &amp; งบประมาณ:</strong> นับยอดนักกีฬา (ไม่ซ้ำคน) ครูผู้ฝึกสอน และกรรมการ
+              แยกทั้ง 9 โรงเรียน คำนวณงบอาหาร/น้ำดื่ม Real-time พร้อมพิมพ์ A4 และส่งออก Excel (.csv)</li>
+            <li><strong>📁 จัดการเอกสาร PDF:</strong> อัปโหลดไฟล์ PDF พร้อมตั้งชื่อเอง ระบบจัดเก็บในโฟลเดอร์หลัก
+              <code>ระบบแข่งขันกีฬาเครือข่าย</code> บน Google Drive และเปิดสิทธิ์สาธารณะอัตโนมัติ
+            </li>
+            <li><strong>🎨 Multi-Template Certificate Studio:</strong> สร้าง/แก้ไข/ลบหลายรูปแบบเกียรติบัตร
+              อัปโหลดพื้นหลัง A4 และลายเซ็น PNG โปร่งใส ผูกเฉพาะโรงเรียนหรือ <code>ALL</code></li>
+            <li><strong>🎲 จัดสาย &amp; สกอร์ + QR ใบส่งตัว:</strong> สุ่มจัดสายแบ่งกลุ่ม/แพ้คัดออก (พร้อมสุ่มบาย),
+              พิมพ์ใบส่งตัว A4 พร้อม <strong>QR Code ตรวจสอบตัวจริงหน้าสนาม</strong> และบันทึกสกอร์คำนวณแต้ม/เหรียญ
+              Real-time</li>
+          </ul>
+        </div>
+
+        <div class="manual-block">
+          <h4>🔄 ผังการทำงานของระบบ (System Workflow 5 ระยะ)</h4>
+          <ol>
+            <li><strong>ระยะที่ 1 (Setup):</strong> Admin เตรียมฐานข้อมูล, ล้างข้อมูลทดสอบ, ตั้งประกาศด่วน, อัปโหลด PDF
+              และออกแบบ Multi-Template เกียรติบัตร</li>
+            <li><strong>ระยะที่ 2 (Register):</strong> ตัวแทน 9 โรงเรียนล็อกอินลงทะเบียนนักกีฬา/ผู้ฝึกสอน/กรรมการ
+              พร้อมตรวจโควต้า Min–Max และตรวจชื่อซ้ำซ้อนอัตโนมัติ</li>
+            <li><strong>ระยะที่ 3 (Lock &amp; Draw):</strong> ปิดรับสมัครและสุ่มจับสลากจัดสายการแข่งขันอัตโนมัติ
+              พร้อมกำหนดวัน/เวลา/สนาม</li>
+            <li><strong>ระยะที่ 4 (Match Ops &amp; Catering):</strong> พิมพ์ใบส่งตัวหน้าสนาม A4 พร้อม QR Code
+              ตรวจสอบตัวจริง, สรุปยอดอาหาร/งบประมาณ และบันทึกสกอร์คำนวณแต้ม/เหรียญ Real-time</li>
+            <li><strong>ระยะที่ 5 (Reports &amp; E-Cert):</strong> Export CSV (UTF-8 BOM), พิมพ์รายงาน PDF A4
+              และพิมพ์เกียรติบัตรออนไลน์ (รายคน หรือ Batch Print ทั้งหมดรวดเดียว)</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTERED NOTIFICATION & CONFIRM MODAL -->
+  <div id="center-alert-modal" class="modal-overlay">
+    <div class="modal-box center-alert-box">
+      <div id="center-alert-icon" class="center-alert-icon">ℹ️</div>
+      <div id="center-alert-msg" class="center-alert-msg"></div>
+      <div id="center-alert-actions" style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
+        <button type="button" id="center-alert-cancel" class="btn btn-outline" style="display:none;"
+          onclick="resolveConfirmModal(false)">ยกเลิก</button>
+        <button type="button" id="center-alert-ok" class="btn btn-primary" style="min-width:130px;"
+          onclick="resolveConfirmModal(true)">ตกลง / รับทราบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR MATCH SHEET VERIFICATION MODAL -->
+  <div id="qr-verify-modal" class="modal-overlay">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3>🔍 ตรวจสอบข้อมูลใบส่งตัวหน้าสนาม (QR Match Verification)</h3>
+        <button class="modal-close" onclick="closeModal('qr-verify-modal')">✕</button>
+      </div>
+      <div id="qr-verify-body"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PASSWORD GUARD MODAL -->
+  <div id="admin-password-modal" class="modal-overlay" style="z-index:1600;">
+    <div class="modal-box center-alert-box">
+      <div class="center-alert-icon">🔐</div>
+      <h3 style="margin-bottom:0.5rem; color:var(--rose);">ยืนยันรหัสผ่านผู้ดูแลระบบ</h3>
+      <p id="apg-msg" style="font-size:0.9rem; color:var(--text-body); margin-bottom:1rem;"></p>
+      <div class="form-group" style="text-align:left;">
+        <label class="form-label">กรอกรหัสผ่าน Admin ปัจจุบัน</label>
+        <input type="password" id="apg-password-input" class="form-control" placeholder="รหัสผ่าน Admin..."
+          onkeydown="if(event.key==='Enter') resolvePasswordGuard(true)">
+      </div>
+      <div style="display:flex; gap:0.65rem; justify-content:center; margin-top:0.75rem;">
+        <button type="button" class="btn btn-outline" onclick="resolvePasswordGuard(false)">ยกเลิก</button>
+        <button type="button" class="btn btn-danger" onclick="resolvePasswordGuard(true)">🚨 ยืนยันดำเนินการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN LOADING OVERLAY -->
+  <div id="global-loading-overlay">
+    <div class="loading-box">
+      <div class="loading-spinner"></div>
+      <div id="global-loading-text" style="font-weight:600; font-size:0.98rem;">⏳ กำลังประมวลผลและซิงก์ข้อมูลล่าสุด
+        กรุณารอสักครู่...</div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA -->
+  <div id="print-area"></div>
+
+  <script>
+    let appData = {
+      config: { Registration_Open: true, Urgent_News: '', Rules_PDF_Url: '', Map_PDF_Url: '', Version: 'v3.0 (School Revision Edition)', Last_Updated: '13 ธ.ค. 2569', Changelog_Text: '', Manual_PDF_Url: '' },
+      quotas: [],
+      athletes: [],
+      matches: [],
+      referees: [],
+      medals: [],
+      documents: [],
+      schools: [],
+      certTemplate: {},
+      defaultCertTemplate: {}
+    };
+    let currentUser = null;
+    let adminUsersCache = [];
+    let certRecipientsList = [];
+    let confirmCallback = null;
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbw_pEAUJb3D_wqahQnLklxkf7-G1OwhrtaZ4_4-991YIvWgLSBSqlpgVYrN3oEZJXzt/exec';
+    const VERIFY_MATCH_ID = '<?!= typeof verifyMatchId !== "undefined" ? verifyMatchId : "" ?>';
+    let qrVerifyShown = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = sessionStorage.getItem('smart_sports_user');
+      if (saved) {
+        try { currentUser = JSON.parse(saved); } catch (e) { currentUser = null; }
+      }
+      updateAuthUI();
+      loadAllData();
+    });
+
+    // Centered Notification & Confirm Modals
+    function showToast(msg, type = 'info') {
+      confirmCallback = null;
+      const iconEl = document.getElementById('center-alert-icon');
+      const msgEl = document.getElementById('center-alert-msg');
+      const cancelBtn = document.getElementById('center-alert-cancel');
+      const okBtn = document.getElementById('center-alert-ok');
+
+      iconEl.textContent = type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️';
+      msgEl.textContent = msg;
+      cancelBtn.style.display = 'none';
+      okBtn.textContent = 'รับทราบ';
+      document.getElementById('center-alert-modal').classList.add('open');
+    }
+
+    function showConfirmModal(msg, onConfirm) {
+      confirmCallback = onConfirm;
+      document.getElementById('center-alert-icon').textContent = '❓';
+      document.getElementById('center-alert-msg').textContent = msg;
+      document.getElementById('center-alert-cancel').style.display = 'inline-flex';
+      document.getElementById('center-alert-ok').textContent = 'ยืนยัน';
+      document.getElementById('center-alert-modal').classList.add('open');
+    }
+
+    function resolveConfirmModal(accepted) {
+      closeModal('center-alert-modal');
+      if (accepted && typeof confirmCallback === 'function') {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        cb();
+      } else {
+        confirmCallback = null;
+      }
+    }
+
+    let passwordGuardCallback = null;
+
+    function showLoading(text) {
+      document.getElementById('global-loading-text').textContent =
+        text || '⏳ กำลังประมวลผลและซิงก์ข้อมูลล่าสุด กรุณารอสักครู่...';
+      document.getElementById('global-loading-overlay').classList.add('open');
+    }
+
+    function hideLoading() {
+      document.getElementById('global-loading-overlay').classList.remove('open');
+    }
+
+    function showPasswordConfirmModal(msg, onVerified) {
+      passwordGuardCallback = onVerified;
+      document.getElementById('apg-msg').textContent = msg;
+      document.getElementById('apg-password-input').value = '';
+      document.getElementById('admin-password-modal').classList.add('open');
+      setTimeout(() => document.getElementById('apg-password-input').focus(), 100);
+    }
+
+    function resolvePasswordGuard(accepted) {
+      if (!accepted) {
+        passwordGuardCallback = null;
+        closeModal('admin-password-modal');
+        return;
+      }
+      const inputPass = document.getElementById('apg-password-input').value;
+      if (!currentUser || inputPass !== currentUser.password) {
+        showToast('❌ รหัสผ่าน Admin ไม่ถูกต้อง! ยกเลิกการล้างข้อมูล', 'error');
+        return;
+      }
+      closeModal('admin-password-modal');
+      if (typeof passwordGuardCallback === 'function') {
+        const cb = passwordGuardCallback;
+        passwordGuardCallback = null;
+        cb();
+      }
+    }
+
+    function switchRegSubTab(subId, btnEl) {
+      document.querySelectorAll('.reg-subpane').forEach(p => { p.style.display = 'none'; });
+      document.querySelectorAll('#reg-workspace .sub-tab-btn').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById('reg-sub-' + subId);
+      if (target) target.style.display = 'block';
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const pane = document.getElementById('tab-' + tabId);
+      if (pane) pane.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function switchMedalsSubTab(subId, btnEl) {
+      document.querySelectorAll('.medals-subpane').forEach(p => p.classList.remove('active'));
+      const bar = btnEl ? btnEl.closest('.sub-tab-bar') : null;
+      if (bar) bar.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById('medals-sub-' + subId);
+      if (target) target.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function switchAdminSubTab(subId, btnEl) {
+      document.querySelectorAll('.admin-subpane').forEach(p => p.classList.remove('active'));
+      const mainBar = document.querySelector('#tab-admin > .card > .sub-tab-bar');
+      if (mainBar) mainBar.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('admin-sub-' + subId).classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function openLoginModal() {
+      document.getElementById('login-modal').classList.add('open');
+      document.getElementById('login-username').focus();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function loadAllData(showNotify) {
+      const btn = document.getElementById('btn-refresh-nav');
+      const icon = document.getElementById('refresh-icon');
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('spinning');
+      if (showNotify) showLoading('⏳ กำลังประมวลผลและซิงก์ข้อมูลล่าสุด กรุณารอสักครู่...');
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (btn) btn.disabled = false;
+          if (icon) icon.classList.remove('spinning');
+          hideLoading();
+          if (!res || !res.success) {
+            showToast(res ? res.message : 'ไม่สามารถโหลดข้อมูลได้', 'error');
+            return;
+          }
+          appData = res;
+          try {
+            renderAllViews();
+          } catch (renderErr) {
+            console.error('renderAllViews error:', renderErr);
+            showToast('เกิดข้อผิดพลาดในการแสดงผล: ' + renderErr.message, 'error');
+          } finally {
+            hideLoading();
+          }
+          if (currentUser && currentUser.role === 'Admin') {
+            loadAdminUsers();
+          }
+          if (VERIFY_MATCH_ID && !qrVerifyShown) {
+            qrVerifyShown = true;
+            openQrVerifyModal(VERIFY_MATCH_ID);
+          }
+          if (showNotify) {
+            showToast('🔄 อัปเดตข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้ว!', 'success');
+          }
+        })
+        .withFailureHandler(err => {
+          if (btn) btn.disabled = false;
+          if (icon) icon.classList.remove('spinning');
+          hideLoading();
+          showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+        })
+        .getInitialData();
+    }
+
+    function renderAllViews() {
+      renderHeaderAndStats();
+      renderRegistrationDashboard();
+      populateFilters();
+      renderMedalsTab();
+      renderBracketsTab();
+      renderAthletesTab();
+      renderRefereesTab();
+      renderRegistrationTab();
+      renderReportsAndCertTab();
+      renderAdminPanels();
+    }
+
+    // Header, Urgent News, Version Badge
+    function renderHeaderAndStats() {
+      const cfg = appData.config || {};
+      document.getElementById('urgent-news-text').textContent = cfg.Urgent_News || 'ยินดีต้อนรับสู่ระบบแข่งขันกีฬาเครือข่ายโรงเรียน';
+
+      const rulesBtn = document.getElementById('btn-rules-pdf');
+      const mapBtn = document.getElementById('btn-map-pdf');
+      rulesBtn.href = cfg.Rules_PDF_Url || '#';
+      mapBtn.href = cfg.Map_PDF_Url || '#';
+      rulesBtn.style.display = cfg.Rules_PDF_Url ? 'inline-flex' : 'none';
+      mapBtn.style.display = cfg.Map_PDF_Url ? 'inline-flex' : 'none';
+
+      const isOpen = !!cfg.Registration_Open;
+      const navPill = document.getElementById('nav-reg-pill');
+      navPill.className = 'status-pill ' + (isOpen ? 'open' : 'closed');
+      navPill.textContent = isOpen ? '🟢 เปิดรับสมัคร' : '🔴 ปิดรับสมัคร';
+
+      const verText = `🏷️ Version ${cfg.Version || 'v3.1 (Security & UI Polish)'} • อัปเดตล่าสุด: ${cfg.Last_Updated || '-'}`;
+      const footVer = document.getElementById('footer-version-badge');
+      if (footVer) footVer.textContent = verText;
+
+      const syncBadge = document.getElementById('last-sync-badge');
+      if (appData.serverTime && syncBadge) {
+        syncBadge.textContent = 'อัปเดต ' + appData.serverTime;
+      }
+    }
+
+    let selectedRegStatusSport = '';
+
+    function filterRegStatusSport(sport) {
+      selectedRegStatusSport = sport || '';
+      renderRegistrationDashboard();
+    }
+
+    // Dynamic Registration Dashboard Cards (Split View)
+    function renderRegistrationDashboard() {
+      const container = document.getElementById('reg-status-dashboard');
+      const sidebar = document.getElementById('reg-status-sidebar-list');
+      const titleEl = document.getElementById('reg-dash-title');
+      const hintEl = document.getElementById('reg-dash-hint');
+      const quotas = appData.quotas || [];
+
+      if (sidebar) {
+        const sports = Array.from(new Set(quotas.map(q => q.sport)));
+        sidebar.innerHTML = `<button type="button" class="sidebar-item ${selectedRegStatusSport === '' ? 'active' : ''}" onclick="filterRegStatusSport('')">
+          <span>🌐 ทุกชนิดกีฬา</span><span class="badge badge-cyan">${quotas.length}</span>
+        </button>` + sports.map(s => {
+          const cnt = quotas.filter(q => q.sport === s).length;
+          const safeS = escapeHtml(s).replace(/'/g, '&#39;');
+          return `<button type="button" class="sidebar-item ${selectedRegStatusSport === s ? 'active' : ''}" onclick="filterRegStatusSport('${safeS}')">
+            <span>${escapeHtml(s)}</span><span class="badge badge-cyan">${cnt}</span>
+          </button>`;
+        }).join('');
+      }
+
+      const filteredQuotas = quotas
+        .map((q, idx) => ({ q, idx }))
+        .filter(item => !selectedRegStatusSport || item.q.sport === selectedRegStatusSport);
+
+      if (currentUser && currentUser.role === 'School') {
+        titleEl.textContent = `📊 สถานะการส่งรายชื่อของ: ${currentUser.schoolName}`;
+        hintEl.textContent = 'ตรวจสอบรายการที่ส่งครบหรือยังไม่ได้ส่ง';
+        container.innerHTML = filteredQuotas.map(({ q }) => {
+          const reg = appData.athletes.find(
+            a => a.schoolName === currentUser.schoolName && a.sport === q.sport && a.category === q.category
+          );
+          const coachCount = reg ? ((reg.coaches && reg.coaches.length) ? reg.coaches.length : (reg.coachName ? 1 : 0)) : 0;
+          const cardCls = reg ? 'registered' : 'pending';
+          const badge = reg
+            ? `<span class="badge badge-green">✅ ลงทะเบียนแล้ว (นักกีฬา ${reg.playerCount} คน / ผู้ฝึกสอน ${coachCount} คน)</span>`
+            : `<span class="badge badge-amber">⚠️ ยังไม่ได้ลงทะเบียน</span>`;
+          return `<div class="reg-dash-card ${cardCls}">
+            <div>
+              <div class="reg-dash-sport">${escapeHtml(q.sport)}</div>
+              <div class="reg-dash-cat">${escapeHtml(q.category)} • โควต้า ${q.minPlayers}-${q.maxPlayers} คน</div>
+            </div>
+            ${badge}
+          </div>`;
+        }).join('');
+      } else {
+        titleEl.textContent = '📊 สถานะการลงทะเบียนแยกตามชนิดกีฬาและรุ่นอายุ';
+        hintEl.textContent = 'คลิกที่รายการกีฬาเพื่อดูรายชื่อโรงเรียนที่สมัคร';
+        container.innerHTML = filteredQuotas.map(({ q, idx }) => {
+          const regs = appData.athletes.filter(a => a.sport === q.sport && a.category === q.category);
+          return `<div class="reg-dash-card clickable" onclick="openSportSchoolsModal(${idx})">
+            <div>
+              <div class="reg-dash-sport">${escapeHtml(q.sport)}</div>
+              <div class="reg-dash-cat">${escapeHtml(q.category)} • โควต้า ${q.minPlayers}-${q.maxPlayers} คน</div>
+            </div>
+            <span class="badge badge-cyan">ลงทะเบียนแล้ว ${regs.length} โรงเรียน</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function openSportSchoolsModal(quotaIdx) {
+      const q = appData.quotas[quotaIdx];
+      if (!q) return;
+      const regs = appData.athletes.filter(a => a.sport === q.sport && a.category === q.category);
+      document.getElementById('ssm-title').textContent = `🏫 โรงเรียนที่ลงทะเบียน: ${q.sport} (${q.category})`;
+
+      if (regs.length === 0) {
+        document.getElementById('ssm-body').innerHTML =
+          `<div style="text-align:center; padding:1.5rem; color:var(--text-muted);">ยังไม่มีโรงเรียนลงทะเบียนในรายการนี้</div>`;
+      } else {
+        document.getElementById('ssm-body').innerHTML = `< div class="table-wrapper" > <table style="min-width:100%;">
+          <thead><tr><th>ที่</th><th>ชื่อโรงเรียน</th><th class="text-center">จำนวนนักกีฬา</th></tr></thead>
+          <tbody>${regs.map((r, i) => `<tr>
+          <td>${i + 1}</td>
+          <td style="font-weight:600;">${escapeHtml(r.schoolName)}</td>
+          <td class="text-center"><span class="badge badge-green">${r.playerCount} คน</span></td>
+        </tr>`).join('')}</tbody>
+        </table></div > `;
+      }
+      document.getElementById('sport-schools-modal').classList.add('open');
+    }
+
+    function populateFilters() {
+      const sports = Array.from(new Set(appData.quotas.map(q => q.sport)));
+      const fillSelect = (id, items, defaultText) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = `< option value = "" > ${defaultText}</option > ` +
+          items.map(i => `< option value = "${escapeHtml(i)}" > ${escapeHtml(i)}</option > `).join('');
+        if (items.includes(prev)) sel.value = prev;
+      };
+
+      fillSelect('filter-medal-sport', sports, 'ทุกชนิดกีฬา');
+      fillSelect('filter-bracket-sport', sports, 'ทุกชนิดกีฬา');
+      fillSelect('filter-ath-sport', sports, 'ทุกชนิดกีฬา');
+      fillSelect('filter-ref-sport', sports, 'ทุกชนิดกีฬา');
+      fillSelect('filter-ath-school', appData.schools, 'ทุกโรงเรียน');
+      onBracketSportFilterChange(true);
+    }
+
+    function onBracketSportFilterChange(keepCat) {
+      const sport = document.getElementById('filter-bracket-sport').value;
+      const cats = Array.from(new Set(
+        appData.quotas.filter(q => !sport || q.sport === sport).map(q => q.category)
+      ));
+      const sel = document.getElementById('filter-bracket-cat');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">ทุกรุ่นอายุ</option>' +
+        cats.map(c => `< option value = "${escapeHtml(c)}" > ${escapeHtml(c)}</option > `).join('');
+      if (keepCat && cats.includes(prev)) sel.value = prev;
+      renderBracketsTab();
+    }
+
+    // Auth
+    function submitLogin() {
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!username || !password) {
+        showToast('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน', 'error');
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res.success) {
+            showToast(res.message, 'error');
+            return;
+          }
+          currentUser = res.user;
+          sessionStorage.setItem('smart_sports_user', JSON.stringify(currentUser));
+          closeModal('login-modal');
+          updateAuthUI();
+          renderAllViews();
+          if (currentUser.role === 'Admin') loadAdminUsers();
+          showToast(`ยินดีต้อนรับ ${currentUser.schoolName} (${currentUser.role})`, 'success');
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .loginUser(username, password);
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      sessionStorage.removeItem('smart_sports_user');
+      updateAuthUI();
+      renderAllViews();
+      switchTab('medals', document.querySelector('[data-tab="medals"]'));
+      showToast('ออกจากระบบเรียบร้อยแล้ว');
+    }
+
+    function updateAuthUI() {
+      const userPill = document.getElementById('nav-user-pill');
+      const btnIn = document.getElementById('btn-login-nav');
+      const btnOut = document.getElementById('btn-logout-nav');
+      const tabAth = document.getElementById('tab-btn-athletes');
+      const tabReports = document.getElementById('tab-btn-reports');
+      const tabReg = document.getElementById('tab-btn-register');
+      const tabAdmin = document.getElementById('tab-btn-admin');
+
+      if (currentUser) {
+        userPill.style.display = 'inline-flex';
+        userPill.className = 'user-pill ' + (currentUser.role === 'Admin' ? 'admin' : '');
+        userPill.textContent = (currentUser.role === 'Admin' ? '👑 Admin: ' : '🏫 ') + currentUser.schoolName;
+        btnIn.style.display = 'none';
+        btnOut.style.display = 'inline-flex';
+        tabAth.style.display = 'inline-flex';
+        if (tabReports) tabReports.style.display = 'inline-flex';
+        tabReg.style.display = 'inline-flex';
+        tabAdmin.style.display = currentUser.role === 'Admin' ? 'inline-flex' : 'none';
+      } else {
+        userPill.style.display = 'none';
+        btnIn.style.display = 'inline-flex';
+        btnOut.style.display = 'none';
+        tabAth.style.display = 'none';
+        if (tabReports) tabReports.style.display = 'none';
+        tabReg.style.display = 'none';
+        tabAdmin.style.display = 'none';
+      }
+    }
+
+    // TAB 1: MEDALS & REFEREES
+    function computeSchoolStandings() {
+      const map = {};
+      appData.schools.forEach(s => {
+        map[s] = { school: s, gold: 0, silver: 0, bronze: 0, total: 0 };
+      });
+      const ensure = s => {
+        if (!s) return;
+        if (!map[s]) map[s] = { school: s, gold: 0, silver: 0, bronze: 0, total: 0 };
+      };
+      appData.medals.forEach(m => {
+        if (m.gold) { ensure(m.gold); map[m.gold].gold++; map[m.gold].total++; }
+        if (m.silver) { ensure(m.silver); map[m.silver].silver++; map[m.silver].total++; }
+        if (m.bronze) { ensure(m.bronze); map[m.bronze].bronze++; map[m.bronze].total++; }
+      });
+      return Object.values(map).sort((a, b) =>
+        b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.school.localeCompare(b.school, 'th')
+      );
+    }
+
+    function renderMedalsTab() {
+      const standings = computeSchoolStandings();
+      let html = `< table ><thead><tr>
+      <th class="text-center">อันดับ</th><th>โรงเรียน</th>
+      <th class="text-center">🥇 ทอง</th><th class="text-center">🥈 เงิน</th>
+      <th class="text-center">🥉 ทองแดง</th><th class="text-center">รวม</th>
+    </tr></thead><tbody>`;
+
+      if (standings.length === 0) {
+        html += `<tr><td colspan="6" class="text-center">ยังไม่มีข้อมูลเหรียญรางวัล</td></tr>`;
+      } else {
+        standings.forEach((r, idx) => {
+          const rankIcon = idx === 0 ? '👑 1' : (idx + 1);
+          html += `<tr>
+          <td class="text-center" style="font-weight:700;">${rankIcon}</td>
+          <td style="font-weight:600;">${escapeHtml(r.school)}</td>
+          <td class="text-center"><span class="badge badge-amber">${r.gold}</span></td>
+          <td class="text-center"><span class="badge badge-muted">${r.silver}</span></td>
+          <td class="text-center"><span class="badge badge-rose">${r.bronze}</span></td>
+          <td class="text-center" style="font-weight:700; color:var(--blue-primary);">${r.total}</td>
+        </tr>`;
+        });
+      }
+      html += '</tbody></table > ';
+      document.getElementById('medal-standings-table').innerHTML = html;
+
+      const filterSport = document.getElementById('filter-medal-sport').value;
+      const filteredMedals = appData.medals.filter(m => !filterSport || m.sport === filterSport);
+
+      let html2 = `<table><thead><tr>
+      <th>ชนิดกีฬา</th><th>รุ่นอายุ</th>
+      <th>🥇 ชนะเลิศ (ทอง)</th><th>🥈 รองชนะเลิศอันดับ 1 (เงิน)</th><th>🥉 รองชนะเลิศอันดับ 2 (ทองแดง)</th>
+    </tr></thead><tbody>`;
+      if (filteredMedals.length === 0) {
+        html2 += `<tr><td colspan="5" class="text-center">ยังไม่มีผลการตัดสินเหรียญรางวัล</td></tr>`;
+      } else {
+        filteredMedals.forEach(m => {
+          html2 += `<tr>
+          <td style="font-weight:600;">${escapeHtml(m.sport)}</td>
+          <td><span class="badge badge-cyan">${escapeHtml(m.category)}</span></td>
+          <td style="color:var(--gold); font-weight:700;">${escapeHtml(m.gold || '-')}</td>
+          <td>${escapeHtml(m.silver || '-')}</td>
+          <td>${escapeHtml(m.bronze || '-')}</td>
+        </tr>`;
+        });
+      }
+      html2 += '</tbody></table>';
+      document.getElementById('medal-by-sport-table').innerHTML = html2;
+    }
+
+    function renderRefereesTab() {
+      const sport = document.getElementById('filter-ref-sport').value;
+      const refs = appData.referees.filter(r => !sport || r.sport === sport);
+      let html = `<table><thead><tr>
+      <th>รหัส</th><th>ชื่อ-สกุล กรรมการ</th><th>ตำแหน่ง</th><th>ชนิดกีฬา</th><th>สังกัดโรงเรียน</th>
+    </tr></thead><tbody>`;
+      if (refs.length === 0) {
+        html += `<tr><td colspan="5" class="text-center">ยังไม่มีข้อมูลกรรมการตัดสิน</td></tr>`;
+      } else {
+        refs.forEach(r => {
+          html += `<tr>
+          <td><span class="badge badge-cyan">${escapeHtml(r.refId)}</span></td>
+          <td style="font-weight:600;">${escapeHtml(r.fullName)}</td>
+          <td>${escapeHtml(r.position)}</td>
+          <td>${escapeHtml(r.sport)}</td>
+          <td>${escapeHtml(r.schoolName)}</td>
+        </tr>`;
+        });
+      }
+      html += '</tbody></table>';
+      document.getElementById('referees-table-container').innerHTML = html;
+    }
+
+    function selectBracketSidebar(sport, cat) {
+      const sportSel = document.getElementById('filter-bracket-sport');
+      const catSel = document.getElementById('filter-bracket-cat');
+      if (sportSel) sportSel.value = sport || '';
+      onBracketSportFilterChange(false);
+      if (catSel && cat) {
+        catSel.value = cat;
+        renderBracketsTab();
+      }
+    }
+
+    // TAB 2: BRACKETS & SCHEDULE
+    function renderBracketsTab() {
+      const sport = document.getElementById('filter-bracket-sport').value;
+      const cat = document.getElementById('filter-bracket-cat').value;
+      const sbList = document.getElementById('bracket-sidebar-list');
+      if (sbList) {
+        const quotas = appData.quotas || [];
+        sbList.innerHTML = `<button type="button" class="sidebar-item ${!sport && !cat ? 'active' : ''}" onclick="selectBracketSidebar('', '')">
+            <span>🌐 ทุกรายการ</span><span class="badge badge-cyan">${appData.matches.length}</span>
+          </button>` + quotas.map(q => {
+          const cnt = appData.matches.filter(m => m.sport === q.sport && m.category === q.category).length;
+          const isAct = (sport === q.sport && cat === q.category);
+          const sEsc = escapeHtml(q.sport).replace(/'/g, '&#39;');
+          const cEsc = escapeHtml(q.category).replace(/'/g, '&#39;');
+          return `<button type="button" class="sidebar-item ${isAct ? 'active' : ''}" onclick="selectBracketSidebar('${sEsc}', '${cEsc}')">
+              <span style="overflow:hidden; text-overflow:ellipsis;">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</span>
+              <span class="badge badge-cyan">${cnt}</span>
+            </button>`;
+        }).join('');
+      }
+      const matches = appData.matches.filter(m =>
+        (!sport || m.sport === sport) && (!cat || m.category === cat)
+      );
+
+      const groupStandings = {};
+      matches.forEach(m => {
+        if (m.roundGroup.startsWith('สาย ')) {
+          const key = `${m.sport} (${m.category}) - ${m.roundGroup}`;
+          if (!groupStandings[key]) groupStandings[key] = {};
+          const initTeam = t => {
+            if (!t || t.includes('BYE')) return;
+            if (!groupStandings[key][t]) {
+              groupStandings[key][t] = { team: t, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+            }
+          };
+          initTeam(m.teamA);
+          initTeam(m.teamB);
+          if (m.status === 'เสร็จสิ้น' && m.scoreA !== '' && m.scoreB !== '') {
+            const a = groupStandings[key][m.teamA];
+            const b = groupStandings[key][m.teamB];
+            if (a && b) {
+              a.p++; b.p++;
+              a.gf += Number(m.scoreA); a.ga += Number(m.scoreB);
+              b.gf += Number(m.scoreB); b.ga += Number(m.scoreA);
+              a.pts += Number(m.pointsA || 0);
+              b.pts += Number(m.pointsB || 0);
+              if (Number(m.scoreA) > Number(m.scoreB)) { a.w++; b.l++; }
+              else if (Number(m.scoreB) > Number(m.scoreA)) { b.w++; a.l++; }
+              else { a.d++; b.d++; }
+            }
+          }
+        }
+      });
+
+      let gsHtml = '';
+      Object.keys(groupStandings).forEach(grpKey => {
+        const rows = Object.values(groupStandings[grpKey]).sort((a, b) =>
+          b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf
+        );
+        gsHtml += `<div style="margin-bottom:1.1rem;">
+        <div style="font-weight:700; color:var(--blue-dark); margin-bottom:0.45rem;">📊 ตารางคะแนน ${escapeHtml(grpKey)}</div>
+        <div class="table-wrapper"><table><thead><tr>
+          <th>อันดับ</th><th>ทีม / โรงเรียน</th><th class="text-center">แข่ง</th>
+          <th class="text-center">ชนะ</th><th class="text-center">เสมอ</th><th class="text-center">แพ้</th>
+          <th class="text-center">ได้-เสีย</th><th class="text-center">คะแนน</th>
+        </tr></thead><tbody>`;
+        rows.forEach((r, idx) => {
+          const gd = r.gf - r.ga;
+          gsHtml += `<tr>
+          <td>${idx + 1}</td>
+          <td style="font-weight:600;">${escapeHtml(r.team)}</td>
+          <td class="text-center">${r.p}</td>
+          <td class="text-center">${r.w}</td>
+          <td class="text-center">${r.d}</td>
+          <td class="text-center">${r.l}</td>
+          <td class="text-center">${r.gf}-${r.ga} (${gd >= 0 ? '+' + gd : gd})</td>
+          <td class="text-center" style="font-weight:700; color:var(--blue-primary);">${r.pts}</td>
+        </tr>`;
+        });
+        gsHtml += `</tbody></table></div></div>`;
+      });
+      document.getElementById('group-standings-container').innerHTML = gsHtml;
+
+      const listEl = document.getElementById('matches-list-container');
+      if (matches.length === 0) {
+        listEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">ยังไม่มีโปรแกรมการแข่งขันในรายการที่เลือก</div>`;
+        return;
+      }
+
+      listEl.innerHTML = matches.map(m => {
+        const statusBadge = m.status === 'เสร็จสิ้น'
+          ? '<span class="badge badge-green">✅ เสร็จสิ้น</span>'
+          : m.status === 'ชนะบาย'
+            ? '<span class="badge badge-purple">🎯 ชนะบาย</span>'
+            : '<span class="badge badge-amber">⏳ รอแข่งขัน</span>';
+        const scoreText = (m.scoreA !== '' && m.scoreB !== '') ? `${m.scoreA} : ${m.scoreB}` : 'VS';
+        const winA = m.winner === m.teamA ? 'winner' : '';
+        const winB = m.winner === m.teamB ? 'winner' : '';
+
+        return `<div class="match-card">
+        <div class="match-meta">
+          <span><strong style="color:var(--blue-dark);">${escapeHtml(m.sport)}</strong> (${escapeHtml(m.category)}) • ${escapeHtml(m.roundGroup)}</span>
+          ${statusBadge}
+        </div>
+        <div class="match-teams">
+          <div class="team-box left ${winA}">${escapeHtml(m.teamA)}</div>
+          <div class="score-box">${scoreText}</div>
+          <div class="team-box right ${winB}">${escapeHtml(m.teamB)}</div>
+        </div>
+        <div class="match-meta" style="margin-top:0.55rem; margin-bottom:0; padding-top:0.55rem; border-top:1px solid var(--border-light);">
+          <span>🕒 ${escapeHtml(m.dateTime || '-')} | 📍 ${escapeHtml(m.venue || '-')}</span>
+          <div style="display:flex; gap:0.4rem;">
+            <button class="btn btn-outline btn-sm" onclick="printMatchSheetA4('${escapeHtml(m.matchId)}')">🖨️ ใบส่งตัว A4</button>
+            ${currentUser && currentUser.role === 'Admin' ? `<button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+      }).join('');
+    }
+
+    // TAB 3: ATHLETES DIRECTORY (LOGIN REQUIRED + PRIVACY BY ROLE)
+    function renderAthletesTab() {
+      const gate = document.getElementById('ath-guest-gate');
+      const content = document.getElementById('ath-content');
+      if (!currentUser) {
+        gate.style.display = 'block';
+        content.style.display = 'none';
+        return;
+      }
+      gate.style.display = 'none';
+      content.style.display = 'block';
+
+      const schoolSel = document.getElementById('filter-ath-school');
+      const titleEl = document.getElementById('athletes-dir-title');
+      let schoolFilter = schoolSel.value;
+
+      if (currentUser.role === 'School') {
+        schoolFilter = currentUser.schoolName;
+        schoolSel.style.display = 'none';
+        titleEl.textContent = `🏃 ทำเนียบนักกีฬาและครูผู้ฝึกสอน (${currentUser.schoolName})`;
+      } else {
+        schoolSel.style.display = 'block';
+        titleEl.textContent = '🏃 ทำเนียบนักกีฬาและครูผู้ฝึกสอน';
+      }
+
+      const sport = document.getElementById('filter-ath-sport').value;
+      const list = appData.athletes.filter(a =>
+        (!schoolFilter || a.schoolName === schoolFilter) && (!sport || a.sport === sport)
+      );
+
+      const el = document.getElementById('athletes-directory-container');
+      if (list.length === 0) {
+        el.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted);">ไม่พบข้อมูลนักกีฬาตามเงื่อนไขที่เลือก</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(a => {
+        const coachesText = (a.coaches && a.coaches.length > 0)
+          ? a.coaches.map(c => `${escapeHtml(c.name)} (${escapeHtml(c.phone)})`).join('<br>')
+          : `${escapeHtml(a.coachName)} (${escapeHtml(a.coachPhone)})`;
+
+        const playersRows = (a.players || []).map((p, i) =>
+          `<tr><td>${i + 1}</td><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.grade || '-')}</td><td>${escapeHtml(p.studentId || '-')}</td></tr>`
+        ).join('');
+        return `<div class="match-card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.6rem;">
+          <div>
+            <div style="font-weight:700; font-size:1rem; color:var(--blue-dark);">${escapeHtml(a.schoolName)}</div>
+            <div style="font-size:0.86rem; color:var(--text-body);">🏅 ${escapeHtml(a.sport)} (${escapeHtml(a.category)})</div>
+          </div>
+          <span class="badge badge-purple">${a.playerCount} คน</span>
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.65rem; background:#F8FAFC; padding:0.5rem 0.7rem; border-radius:8px;">
+          <strong>👨‍🏫 ครูผู้ฝึกสอน:</strong><br>${coachesText}
+        </div>
+        <div class="table-wrapper">
+          <table style="min-width:100%; font-size:0.82rem;">
+            <thead><tr><th>#</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>รหัส</th></tr></thead>
+            <tbody>${playersRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+      }).join('');
+    }
+
+    // TAB 5: REGISTRATION (MULTIPLE COACHES + PLAYERS)
+    function renderRegistrationTab() {
+      if (!currentUser) return;
+
+      const isOpen = !!appData.config.Registration_Open;
+      const lockBadge = document.getElementById('reg-lock-badge');
+      lockBadge.className = 'status-pill ' + (isOpen ? 'open' : 'closed');
+      lockBadge.textContent = isOpen ? '🟢 เปิดรับสมัคร' : '🔴 ปิดรับสมัคร';
+
+      const canModify = isOpen || currentUser.role === 'Admin';
+      document.getElementById('reg-closed-alert').style.display = canModify ? 'none' : 'block';
+      document.getElementById('btn-submit-reg').disabled = !canModify;
+
+      const schoolSel = document.getElementById('reg-school');
+      if (currentUser.role === 'Admin') {
+        schoolSel.disabled = false;
+        schoolSel.innerHTML = appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      } else {
+        schoolSel.innerHTML = `<option value="${escapeHtml(currentUser.schoolName)}">${escapeHtml(currentUser.schoolName)}</option>`;
+        schoolSel.value = currentUser.schoolName;
+        schoolSel.disabled = true;
+      }
+
+      const scSel = document.getElementById('reg-sport-cat');
+      const prevSC = scSel.value;
+      scSel.innerHTML = appData.quotas.map(q => {
+        const val = `${q.sport}|||${q.category}`;
+        return `<option value="${escapeHtml(val)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`;
+      }).join('');
+      if (prevSC) scSel.value = prevSC;
+
+      if (document.getElementById('reg-coaches-list').children.length === 0) {
+        addCoachRow();
+      }
+      if (document.getElementById('reg-players-list').children.length === 0) {
+        addPlayerRow();
+      }
+      onRegSportChange();
+      renderMyTeamsList();
+      renderSchoolRefereesSection();
+      renderCateringSummary();
+    }
+
+    function renderSchoolRefereesSection() {
+      if (!currentUser) return;
+      const schoolSel = document.getElementById('school-ref-school');
+      if (currentUser.role === 'Admin') {
+        schoolSel.disabled = false;
+        schoolSel.innerHTML = appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      } else {
+        schoolSel.innerHTML = `<option value="${escapeHtml(currentUser.schoolName)}">${escapeHtml(currentUser.schoolName)}</option>`;
+        schoolSel.value = currentUser.schoolName;
+        schoolSel.disabled = true;
+      }
+
+      const sports = Array.from(new Set(appData.quotas.map(q => q.sport)));
+      const sportSel = document.getElementById('school-ref-sport');
+      const prevSport = sportSel.value;
+      sportSel.innerHTML = sports.map(sp => `<option value="${escapeHtml(sp)}">${escapeHtml(sp)}</option>`).join('');
+      if (prevSport && sports.includes(prevSport)) sportSel.value = prevSport;
+
+      const list = currentUser.role === 'Admin'
+        ? appData.referees
+        : appData.referees.filter(r => r.schoolName === currentUser.schoolName);
+
+      let html = `<table><thead><tr><th>รหัส</th><th>ชื่อ-สกุล กรรมการ</th><th>ตำแหน่ง</th><th>ชนิดกีฬา</th><th>สังกัดโรงเรียน</th><th class="text-center">จัดการ</th></tr></thead><tbody>`;
+      if (list.length === 0) {
+        html += `<tr><td colspan="6" class="text-center">ยังไม่มีรายชื่อกรรมการตัดสินที่ลงทะเบียน</td></tr>`;
+      } else {
+        list.forEach(r => {
+          html += `<tr>
+          <td><span class="badge badge-cyan">${escapeHtml(r.refId)}</span></td>
+          <td style="font-weight:600;">${escapeHtml(r.fullName)}</td>
+          <td>${escapeHtml(r.position)}</td>
+          <td>${escapeHtml(r.sport)}</td>
+          <td>${escapeHtml(r.schoolName)}</td>
+          <td class="text-center"><button class="btn btn-danger btn-sm" onclick="deleteSchoolReferee('${escapeHtml(r.refId)}')">🗑️ ลบ</button></td>
+        </tr>`;
+        });
+      }
+      html += '</tbody></table>';
+      document.getElementById('school-refs-table').innerHTML = html;
+    }
+
+    function saveSchoolReferee() {
+      const fullName = document.getElementById('school-ref-name').value.trim();
+      const position = document.getElementById('school-ref-pos').value.trim();
+      const sport = document.getElementById('school-ref-sport').value;
+      const schoolName = document.getElementById('school-ref-school').value;
+
+      if (!fullName || !position || !sport) {
+        return showToast('กรุณากรอกชื่อ-สกุล ตำแหน่ง และเลือกชนิดกีฬาให้ครบถ้วน', 'error');
+      }
+
+      const btn = document.getElementById('btn-add-school-ref');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) {
+            document.getElementById('school-ref-name').value = '';
+            document.getElementById('school-ref-pos').value = '';
+            loadAllData();
+          }
+        })
+        .withFailureHandler(err => { btn.disabled = false; showToast(err.message, 'error'); })
+        .saveReferee({ fullName, position, sport, schoolName }, currentUser);
+    }
+
+    function deleteSchoolReferee(refId) {
+      showConfirmModal('ยืนยันการลบรายชื่อกรรมการตัดสินนี้?', () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deleteReferee(refId, currentUser);
+      });
+    }
+
+    function addCoachRow(coach = { name: '', phone: '' }) {
+      const container = document.getElementById('reg-coaches-list');
+      const row = document.createElement('div');
+      row.className = 'coach-row';
+      const idx = container.children.length + 1;
+      row.innerHTML = `
+      <span class="badge badge-purple coach-num" style="justify-content:center;">${idx}</span>
+      <input type="text" class="form-control c-name" placeholder="ชื่อ-สกุล ครูผู้ฝึกสอน" value="${escapeHtml(coach.name)}">
+      <input type="text" class="form-control c-phone" placeholder="เบอร์โทรศัพท์ติดต่อ" value="${escapeHtml(coach.phone)}">
+      <button type="button" class="btn btn-danger btn-sm" onclick="removeCoachRow(this)">🗑️</button>
+    `;
+      container.appendChild(row);
+    }
+
+    function removeCoachRow(btn) {
+      const container = document.getElementById('reg-coaches-list');
+      if (container.children.length <= 1) {
+        showToast('ต้องมีรายชื่อครูผู้ฝึกสอนอย่างน้อย 1 คน', 'error');
+        return;
+      }
+      btn.closest('.coach-row').remove();
+      Array.from(container.children).forEach((row, i) => {
+        row.querySelector('.coach-num').textContent = i + 1;
+      });
+    }
+
+    function getSelectedQuota() {
+      const val = document.getElementById('reg-sport-cat').value || '';
+      const [sport, category] = val.split('|||');
+      return appData.quotas.find(q => q.sport === sport && q.category === category);
+    }
+
+    function onRegSportChange() {
+      const q = getSelectedQuota();
+      if (!q) return;
+      document.getElementById('reg-quota-text').textContent =
+        `โควต้า: ${q.minPlayers} - ${q.maxPlayers} คน | รูปแบบ: ${q.format}`;
+      updatePlayerCountUI();
+    }
+
+    function addPlayerRow(player = { name: '', grade: '', studentId: '' }) {
+      const container = document.getElementById('reg-players-list');
+      const row = document.createElement('div');
+      row.className = 'player-row';
+      const idx = container.children.length + 1;
+      row.innerHTML = `
+      <span class="badge badge-cyan player-num" style="justify-content:center;">${idx}</span>
+      <input type="text" class="form-control p-name" placeholder="ชื่อ-สกุล นักกีฬา" value="${escapeHtml(player.name)}">
+      <input type="text" class="form-control p-grade" placeholder="ชั้น (เช่น ป.6)" value="${escapeHtml(player.grade)}">
+      <input type="text" class="form-control p-id" placeholder="รหัสประจำตัว" value="${escapeHtml(player.studentId)}">
+      <button type="button" class="btn btn-danger btn-sm" onclick="removePlayerRow(this)">🗑️</button>
+    `;
+      container.appendChild(row);
+      updatePlayerCountUI();
+    }
+
+    function removePlayerRow(btn) {
+      const container = document.getElementById('reg-players-list');
+      if (container.children.length <= 1) {
+        showToast('ต้องมีรายชื่อนักกีฬาอย่างน้อย 1 แถว', 'error');
+        return;
+      }
+      btn.closest('.player-row').remove();
+      Array.from(container.children).forEach((row, i) => {
+        row.querySelector('.player-num').textContent = i + 1;
+      });
+      updatePlayerCountUI();
+    }
+
+    function updatePlayerCountUI() {
+      const count = document.getElementById('reg-players-list').children.length;
+      const q = getSelectedQuota();
+      const el = document.getElementById('reg-count-text');
+      if (!q) {
+        el.textContent = `จำนวนปัจจุบัน: ${count} คน`;
+        return;
+      }
+      const valid = count >= q.minPlayers && count <= q.maxPlayers;
+      el.style.color = valid ? 'var(--green)' : 'var(--rose)';
+      el.textContent = `จำนวนปัจจุบัน: ${count} / ${q.minPlayers}-${q.maxPlayers} คน ${valid ? '✅' : '⚠️'}`;
+    }
+
+    function submitRegistration() {
+      const q = getSelectedQuota();
+      if (!q) return showToast('กรุณาเลือกชนิดกีฬา', 'error');
+
+      const coachRows = Array.from(document.getElementById('reg-coaches-list').children);
+      const coaches = coachRows.map(r => ({
+        name: r.querySelector('.c-name').value.trim(),
+        phone: r.querySelector('.c-phone').value.trim()
+      })).filter(c => c.name || c.phone);
+
+      if (coaches.length === 0 || coaches.some(c => !c.name || !c.phone)) {
+        return showToast('กรุณากรอกชื่อและเบอร์โทรครูผู้ฝึกสอนให้ครบทุกคน', 'error');
+      }
+
+      const rows = Array.from(document.getElementById('reg-players-list').children);
+      const players = rows.map(r => ({
+        name: r.querySelector('.p-name').value.trim(),
+        grade: r.querySelector('.p-grade').value.trim(),
+        studentId: r.querySelector('.p-id').value.trim()
+      }));
+
+      if (players.length < q.minPlayers || players.length > q.maxPlayers) {
+        return showToast(`จำนวนนักกีฬาต้องอยู่ระหว่าง ${q.minPlayers} - ${q.maxPlayers} คน`, 'error');
+      }
+
+      // ตรวจสอบชื่อนักกีฬาซ้ำซ้อนฝั่งหน้าเว็บทันที
+      const editRegId = document.getElementById('reg-edit-id').value || '';
+      const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
+      const seenLocal = new Set();
+      for (let i = 0; i < players.length; i++) {
+        const pName = normName(players[i].name);
+        if (!pName) return showToast(`กรุณากรอกชื่อนักกีฬาคนที่ ${i + 1}`, 'error');
+        if (seenLocal.has(pName)) {
+          return showToast(`⚠️ พบรายชื่อนักกีฬา ${pName} ซ้ำกันภายในทีมเดียวกัน`, 'error');
+        }
+        seenLocal.add(pName);
+
+        for (let j = 0; j < appData.athletes.length; j++) {
+          const rec = appData.athletes[j];
+          if (editRegId && rec.regId === editRegId) continue;
+          const dup = (rec.players || []).find(rp => normName(rp.name) === pName);
+          if (dup) {
+            return showToast(`⚠️ พบรายชื่อนักกีฬา ${pName} ลงทะเบียนไว้แล้วในรายการ ${rec.sport} (${rec.category}) สังกัด ${rec.schoolName}`, 'error');
+          }
+        }
+      }
+
+      const payload = {
+        regId: editRegId,
+        schoolName: document.getElementById('reg-school').value,
+        sport: q.sport,
+        category: q.category,
+        coaches: coaches,
+        players: players
+      };
+
+      const btn = document.getElementById('btn-submit-reg');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (!res.success) return showToast(res.message, 'error');
+          showToast(res.message, 'success');
+          resetRegForm();
+          loadAllData();
+        })
+        .withFailureHandler(err => { btn.disabled = false; showToast(err.message, 'error'); })
+        .saveAthleteRegistration(payload, currentUser);
+    }
+
+    function editMyTeam(regId) {
+      const team = appData.athletes.find(a => a.regId === regId);
+      if (!team) return;
+      document.getElementById('reg-edit-id').value = team.regId;
+      document.getElementById('reg-form-title').textContent = '✏️ แก้ไขข้อมูลทีม: ' + team.sport;
+      document.getElementById('reg-school').value = team.schoolName;
+      document.getElementById('reg-sport-cat').value = `${team.sport}|||${team.category}`;
+
+      const cList = document.getElementById('reg-coaches-list');
+      cList.innerHTML = '';
+      const coaches = (team.coaches && team.coaches.length > 0)
+        ? team.coaches
+        : [{ name: team.coachName || '', phone: team.coachPhone || '' }];
+      coaches.forEach(c => addCoachRow(c));
+
+      const pList = document.getElementById('reg-players-list');
+      pList.innerHTML = '';
+      (team.players || []).forEach(p => addPlayerRow(p));
+      document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+      onRegSportChange();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetRegForm() {
+      document.getElementById('reg-edit-id').value = '';
+      document.getElementById('reg-form-title').textContent = '📝 ลงทะเบียนทีมนักกีฬา';
+      document.getElementById('reg-coaches-list').innerHTML = '';
+      addCoachRow();
+      document.getElementById('reg-players-list').innerHTML = '';
+      addPlayerRow();
+      document.getElementById('btn-cancel-edit').style.display = 'none';
+      onRegSportChange();
+    }
+
+    function deleteMyTeam(regId) {
+      showConfirmModal('ยืนยันการลบทีมที่ลงทะเบียนนี้?', () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            if (!res.success) return showToast(res.message, 'error');
+            showToast(res.message, 'success');
+            loadAllData();
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deleteAthleteRegistration(regId, currentUser);
+      });
+    }
+
+    function renderMyTeamsList() {
+      if (!currentUser) return;
+      const canModify = !!appData.config.Registration_Open || currentUser.role === 'Admin';
+      const teams = currentUser.role === 'Admin'
+        ? appData.athletes
+        : appData.athletes.filter(a => a.schoolName === currentUser.schoolName);
+
+      const el = document.getElementById('my-teams-container');
+      if (teams.length === 0) {
+        el.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--text-muted);">ยังไม่มีทีมที่ลงทะเบียน</div>`;
+        return;
+      }
+
+      el.innerHTML = `<div class="table-wrapper"><table><thead><tr>
+      <th>รหัส</th><th>โรงเรียน</th><th>กีฬา / รุ่น</th><th>ครูผู้ฝึกสอน</th><th class="text-center">นักกีฬา</th><th class="text-center">จัดการ</th>
+    </tr></thead><tbody>` + teams.map(t => `<tr>
+      <td><span class="badge badge-cyan">${escapeHtml(t.regId)}</span></td>
+      <td style="font-weight:600;">${escapeHtml(t.schoolName)}</td>
+      <td>${escapeHtml(t.sport)} (${escapeHtml(t.category)})</td>
+      <td>${escapeHtml(t.coachName)}</td>
+      <td class="text-center">${t.playerCount} คน</td>
+      <td class="text-center">
+        ${canModify ? `
+          <button class="btn btn-outline btn-sm" onclick="editMyTeam('${escapeHtml(t.regId)}')">✏️ แก้ไข</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteMyTeam('${escapeHtml(t.regId)}')">🗑️ ลบ</button>
+        ` : `<span class="badge badge-muted">🔒 ล็อก</span>`}
+      </td>
+    </tr>`).join('') + `</tbody></table></div>`;
+    }
+
+    // MATCH SHEET A4 (SHOWS ALL COACHES)
+    function printMatchSheetA4(matchId) {
+      const m = appData.matches.find(x => x.matchId === matchId);
+      if (!m) return;
+
+      const getRoster = school => {
+        const found = appData.athletes.find(
+          a => a.schoolName === school && a.sport === m.sport && a.category === m.category
+        );
+        return found ? found : { coachName: '-', coachPhone: '-', coaches: [], players: [] };
+      };
+
+      const rosterA = getRoster(m.teamA);
+      const rosterB = getRoster(m.teamB);
+
+      const renderTeamTable = (teamName, roster) => {
+        const coachStr = (roster.coaches && roster.coaches.length > 0)
+          ? roster.coaches.map(c => `${escapeHtml(c.name)} (${escapeHtml(c.phone)})`).join(', ')
+          : `${escapeHtml(roster.coachName || '-')} (${escapeHtml(roster.coachPhone || '-')})`;
+
+        const rows = (roster.players || []).map((p, i) => `
+        <tr>
+          <td style="text-align:center; width:36px;">${i + 1}</td>
+          <td>${escapeHtml(p.name)}</td>
+          <td style="text-align:center; width:65px;">${escapeHtml(p.grade || '-')}</td>
+          <td style="text-align:center; width:85px;">${escapeHtml(p.studentId || '-')}</td>
+          <td style="width:70px;"></td>
+        </tr>`).join('') || `<tr><td colspan="5" style="text-align:center;">ยังไม่มีรายชื่อนักกีฬาลงทะเบียน</td></tr>`;
+
+        return `
+        <div style="margin-bottom:14px;">
+          <div style="font-weight:700; font-size:13px; margin-bottom:4px;">
+            ทีม: ${escapeHtml(teamName)}<br>
+            <span style="font-weight:500;">ครูผู้ฝึกสอน: ${coachStr}</span>
+          </div>
+          <table class="print-table">
+            <thead>
+              <tr><th>ที่</th><th>ชื่อ-สกุล นักกีฬา</th><th>ชั้น</th><th>รหัสประจำตัว</th><th>เบอร์เสื้อ/ตรวจ</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="display:flex; justify-content:space-between; margin-top:14px; font-size:12px;">
+            <div>ลงชื่อ .................................................... ครูผู้ฝึกสอน</div>
+            <div>ลงชื่อ .................................................... กัปตันทีม</div>
+          </div>
+        </div>`;
+      };
+
+      const verifyUrl = `${WEB_APP_URL}?verifyMatch=${encodeURIComponent(m.matchId)}`;
+      const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(verifyUrl)}`;
+
+      document.getElementById('print-page-style').textContent = '@page { size: A4 portrait; margin: 12mm; }';
+      document.getElementById('print-area').innerHTML = `
+      <div class="print-sheet">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:12px; gap:12px;">
+          <div style="flex:1; text-align:left;">
+            <h2 style="margin-bottom:4px;">ใบส่งรายชื่อนักกีฬาหน้าสนาม (Match Sheet)</h2>
+            <div style="font-size:13px;">
+              รหัสคู่: <strong>${escapeHtml(m.matchId)}</strong> | กีฬา: <strong>${escapeHtml(m.sport)} (${escapeHtml(m.category)})</strong> | รอบ/สาย: <strong>${escapeHtml(m.roundGroup)}</strong><br>
+              วัน/เวลา: ${escapeHtml(m.dateTime || '-')} | สนาม: ${escapeHtml(m.venue || '-')}
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <img src="${qrImgUrl}" width="92" height="92" alt="QR Verify" style="border:1px solid #ccc; padding:2px;">
+            <div style="font-size:9px; color:#333;">สแกนตรวจสอบตัวจริง</div>
+          </div>
+        </div>
+        ${renderTeamTable(m.teamA, rosterA)}
+        <hr style="margin:14px 0; border:1px dashed #666;">
+        ${renderTeamTable(m.teamB, rosterB)}
+        <div style="margin-top:16px; border:1px solid #000; padding:8px; font-size:12px; display:flex; justify-content:space-between;">
+          <div>สรุปผลการแข่งขัน: ${escapeHtml(m.teamA)} [ _____ ] - [ _____ ] ${escapeHtml(m.teamB)}</div>
+          <div>ผู้ตัดสิน: ................................................</div>
+        </div>
+      </div>
+    `;
+      window.print();
+    }
+
+    function openQrVerifyModal(matchId) {
+      const m = appData.matches.find(x => x.matchId === matchId);
+      const bodyEl = document.getElementById('qr-verify-body');
+      if (!m) {
+        bodyEl.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--rose);">ไม่พบข้อมูลคู่แข่งขันรหัส ${escapeHtml(matchId)}</div>`;
+        document.getElementById('qr-verify-modal').classList.add('open');
+        return;
+      }
+      const renderTeamVerify = school => {
+        const reg = appData.athletes.find(a => a.schoolName === school && a.sport === m.sport && a.category === m.category);
+        if (!reg) return `<div class="manual-block"><h4>🏫 ${escapeHtml(school)}</h4><p style="color:var(--text-muted);">ยังไม่มีรายชื่อนักกีฬาในระบบ</p></div>`;
+        const coachesStr = (reg.coaches && reg.coaches.length)
+          ? reg.coaches.map(c => `${escapeHtml(c.name)} (${escapeHtml(c.phone)})`).join(', ')
+          : escapeHtml(reg.coachName);
+        return `<div class="manual-block">
+        <h4>🏫 ${escapeHtml(school)} <span class="badge badge-green">${reg.playerCount} คน</span></h4>
+        <div style="font-size:0.84rem; margin-bottom:0.5rem;"><strong>👨‍🏫 ครูผู้ฝึกสอน:</strong> ${coachesStr}</div>
+        <div class="table-wrapper"><table style="min-width:100%; font-size:0.84rem;">
+          <thead><tr><th>#</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>รหัส</th></tr></thead>
+          <tbody>${(reg.players || []).map((p, i) => `<tr><td>${i + 1}</td><td style="font-weight:600;">${escapeHtml(p.name)}</td><td>${escapeHtml(p.grade || '-')}</td><td>${escapeHtml(p.studentId || '-')}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+      };
+      bodyEl.innerHTML = `
+      <div style="background:var(--blue-soft); border:1px solid var(--border-blue); border-radius:10px; padding:0.75rem 1rem; margin-bottom:1rem;">
+        <strong>✅ ยืนยันข้อมูลจากฐานข้อมูลจริง:</strong> คู่ <code>${escapeHtml(m.matchId)}</code> • ${escapeHtml(m.sport)} (${escapeHtml(m.category)}) • ${escapeHtml(m.roundGroup)}<br>
+        <small>🕒 ${escapeHtml(m.dateTime || '-')} | 📍 ${escapeHtml(m.venue || '-')}</small>
+      </div>
+      ${renderTeamVerify(m.teamA)}
+      ${renderTeamVerify(m.teamB)}
+    `;
+      document.getElementById('qr-verify-modal').classList.add('open');
+    }
+
+    // TAB 4: E-CERTIFICATE & REPORTS (LOGIN REQUIRED + SCHOOL-SCOPED)
+    function exportCSV(type) {
+      if (!currentUser) {
+        return showToast('กรุณาเข้าสู่ระบบก่อนส่งออกรายงาน', 'error');
+      }
+      const isSchool = currentUser.role === 'School';
+      const mySchool = currentUser.schoolName;
+      let csv = '';
+      let filename = 'report.csv';
+
+      if (type === 'medals') {
+        filename = isSchool ? `medal_summary_${mySchool}.csv` : 'medal_summary.csv';
+        csv = 'อันดับ,โรงเรียน,เหรียญทอง,เหรียญเงิน,เหรียญทองแดง,รวม\n';
+        const rows = isSchool
+          ? computeSchoolStandings().filter(r => r.school === mySchool)
+          : computeSchoolStandings();
+        rows.forEach((r, i) => {
+          csv += `${i + 1},"${r.school}",${r.gold},${r.silver},${r.bronze},${r.total}\n`;
+        });
+      } else if (type === 'matches') {
+        filename = isSchool ? `match_results_${mySchool}.csv` : 'match_results.csv';
+        csv = 'Match_ID,กีฬา,รุ่นอายุ,รอบ/สาย,วันเวลา,สนาม,ทีม A,ทีม B,สกอร์ A,สกอร์ B,ผู้ชนะ,สถานะ\n';
+        const rows = isSchool
+          ? appData.matches.filter(m => m.teamA === mySchool || m.teamB === mySchool)
+          : appData.matches;
+        rows.forEach(m => {
+          csv += `"${m.matchId}","${m.sport}","${m.category}","${m.roundGroup}","${m.dateTime}","${m.venue}","${m.teamA}","${m.teamB}",${m.scoreA},${m.scoreB},"${m.winner}","${m.status}"\n`;
+        });
+      } else if (type === 'athletes') {
+        filename = isSchool ? `athletes_${mySchool}.csv` : 'athletes_list.csv';
+        csv = 'Reg_ID,โรงเรียน,กีฬา,รุ่นอายุ,ครูผู้ฝึกสอน,เบอร์โทร,ชื่อนักกีฬา,ระดับชั้น,รหัสประจำตัว\n';
+        const rows = isSchool
+          ? appData.athletes.filter(a => a.schoolName === mySchool)
+          : appData.athletes;
+        rows.forEach(a => {
+          (a.players || []).forEach(p => {
+            csv += `"${a.regId}","${a.schoolName}","${a.sport}","${a.category}","${a.coachName}","${a.coachPhone}","${p.name}","${p.grade}","${p.studentId}"\n`;
+          });
+        });
+      } else if (type === 'referees') {
+        filename = isSchool ? `referees_${mySchool}.csv` : 'referees_list.csv';
+        csv = 'Ref_ID,ชื่อ-สกุล,ตำแหน่ง,ชนิดกีฬา,สังกัดโรงเรียน\n';
+        const rows = isSchool
+          ? appData.referees.filter(r => r.schoolName === mySchool)
+          : appData.referees;
+        rows.forEach(r => {
+          csv += `"${r.refId}","${r.fullName}","${r.position}","${r.sport}","${r.schoolName}"\n`;
+        });
+      }
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลด ${filename} (UTF-8 BOM) สำเร็จ`, 'success');
+    }
+
+    function printSummaryReportA4() {
+      if (!currentUser) {
+        return showToast('กรุณาเข้าสู่ระบบก่อนพิมพ์รายงาน', 'error');
+      }
+      const isSchool = currentUser.role === 'School';
+      const mySchool = currentUser.schoolName;
+
+      const standings = isSchool
+        ? computeSchoolStandings().filter(r => r.school === mySchool)
+        : computeSchoolStandings();
+      const medalRows = standings.map((r, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td>${escapeHtml(r.school)}</td>
+        <td style="text-align:center;">${r.gold}</td>
+        <td style="text-align:center;">${r.silver}</td>
+        <td style="text-align:center;">${r.bronze}</td>
+        <td style="text-align:center; font-weight:700;">${r.total}</td>
+      </tr>`).join('');
+
+      const medalsList = isSchool
+        ? appData.medals.filter(m => m.gold === mySchool || m.silver === mySchool || m.bronze === mySchool)
+        : appData.medals;
+      const sportMedalsRows = medalsList.map(m => `
+      <tr>
+        <td>${escapeHtml(m.sport)}</td>
+        <td>${escapeHtml(m.category)}</td>
+        <td>${escapeHtml(m.gold || '-')}</td>
+        <td>${escapeHtml(m.silver || '-')}</td>
+        <td>${escapeHtml(m.bronze || '-')}</td>
+      </tr>`).join('');
+
+      document.getElementById('print-page-style').textContent = '@page { size: A4 portrait; margin: 14mm; }';
+      document.getElementById('print-area').innerHTML = `
+      <div class="print-sheet">
+        <div style="text-align:center; margin-bottom:14px;">
+          <h2>รายงานสรุปผลการแข่งขันกีฬาเครือข่ายโรงเรียน ${isSchool ? '(' + escapeHtml(mySchool) + ')' : ''}</h2>
+          <div style="font-size:12px;">ข้อมูล ณ วันที่ ${escapeHtml(appData.serverTime || '')}</div>
+        </div>
+        <h3>1. ตารางสรุปอันดับเหรียญรางวัล</h3>
+        <table class="print-table">
+          <thead><tr><th>อันดับ</th><th>โรงเรียน</th><th>ทอง</th><th>เงิน</th><th>ทองแดง</th><th>รวม</th></tr></thead>
+          <tbody>${medalRows || '<tr><td colspan="6" style="text-align:center;">ไม่มีข้อมูล</td></tr>'}</tbody>
+        </table>
+        <h3>2. สรุปผลการแข่งขันแยกตามชนิดกีฬา</h3>
+        <table class="print-table">
+          <thead><tr><th>ชนิดกีฬา</th><th>รุ่นอายุ</th><th>ชนะเลิศ (ทอง)</th><th>รองชนะเลิศ 1 (เงิน)</th><th>รองชนะเลิศ 2 (ทองแดง)</th></tr></thead>
+          <tbody>${sportMedalsRows || '<tr><td colspan="5" style="text-align:center;">ไม่มีข้อมูล</td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+      window.print();
+    }
+
+    function renderReportsAndCertTab() {
+      const gate = document.getElementById('cert-guest-gate');
+      const content = document.getElementById('cert-content');
+      renderPublicDocsList();
+
+      if (!currentUser) {
+        gate.style.display = 'block';
+        content.style.display = 'none';
+        return;
+      }
+      gate.style.display = 'none';
+      content.style.display = 'block';
+
+      const expTitle = document.getElementById('reports-export-title');
+      if (expTitle) {
+        expTitle.textContent = currentUser.role === 'School'
+          ? `📥 ส่งออกรายงานเฉพาะโรงเรียน (${currentUser.schoolName})`
+          : '📥 ส่งออกรายงานภาพรวมทั้งหมด (CSV / PDF)';
+      }
+
+      const schoolSel = document.getElementById('cert-school-filter');
+      if (currentUser.role === 'School') {
+        schoolSel.innerHTML = `<option value="${escapeHtml(currentUser.schoolName)}">${escapeHtml(currentUser.schoolName)}</option>`;
+        schoolSel.value = currentUser.schoolName;
+        schoolSel.disabled = true;
+      } else {
+        schoolSel.disabled = false;
+        const prev = schoolSel.value;
+        schoolSel.innerHTML = `<option value="">-- แสดงทุกโรงเรียน --</option>` +
+          appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+        if (prev) schoolSel.value = prev;
+      }
+
+      const sportSel = document.getElementById('cert-sport-filter');
+      const prevSport = sportSel.value;
+      sportSel.innerHTML = `<option value="">แสดงทั้งหมด (ทุกกีฬาและรุ่นอายุ)</option>` +
+        appData.quotas.map(q => `<option value="${escapeHtml(q.sport)}|||${escapeHtml(q.category)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`).join('');
+      if (prevSport) sportSel.value = prevSport;
+
+      populateCertRecipients();
+    }
+
+    function renderPublicDocsList() {
+      const docs = appData.documents || [];
+      const el = document.getElementById('public-docs-list');
+      if (!el) return;
+      if (docs.length === 0) {
+        el.innerHTML = `<div style="padding:1.25rem; text-align:center; color:var(--text-muted);">ยังไม่มีเอกสาร PDF ที่อัปโหลด</div>`;
+        return;
+      }
+      el.innerHTML = `<table><thead><tr><th>ชื่อเอกสาร</th><th>หมวดหมู่</th><th>วันที่อัปโหลด</th><th class="text-center">เปิดดู</th></tr></thead><tbody>` +
+        docs.map(d => `<tr>
+        <td style="font-weight:600;">📄 ${escapeHtml(d.title)}.pdf</td>
+        <td><span class="badge badge-cyan">${escapeHtml(d.category)}</span></td>
+        <td>${escapeHtml(d.uploadedAt)}</td>
+        <td class="text-center"><a href="${escapeHtml(d.fileUrl)}" target="_blank" class="btn btn-outline btn-sm">🔗 เปิดดู / ดาวน์โหลด</a></td>
+      </tr>`).join('') + `</tbody></table>`;
+    }
+
+    function populateCertRecipients() {
+      const type = document.getElementById('cert-type').value;
+      const selectedSchool = document.getElementById('cert-school-filter').value;
+      const selectedSportCat = document.getElementById('cert-sport-filter').value;
+      const [fSport, fCat] = selectedSportCat ? selectedSportCat.split('|||') : ['', ''];
+
+      certRecipientsList = [];
+
+      // สำหรับ Guest: ต้องเลือกชื่อโรงเรียนก่อนจึงจะแสดงรายชื่อ
+      const requireSchoolSelection = (!currentUser && !selectedSchool);
+
+      if (!requireSchoolSelection) {
+        if (type === 'winner') {
+          appData.medals.forEach(m => {
+            if (fSport && (m.sport !== fSport || m.category !== fCat)) return;
+            const awards = [
+              { rank: 'รางวัลชนะเลิศ (เหรียญทอง)', school: m.gold },
+              { rank: 'รางวัลรองชนะเลิศอันดับ 1 (เหรียญเงิน)', school: m.silver },
+              { rank: 'รางวัลรองชนะเลิศอันดับ 2 (เหรียญทองแดง)', school: m.bronze }
+            ];
+            awards.forEach(aw => {
+              if (!aw.school) return;
+              if (selectedSchool && aw.school !== selectedSchool) return;
+
+              const team = appData.athletes.find(
+                a => a.schoolName === aw.school && a.sport === m.sport && a.category === m.category
+              );
+              if (team) {
+                // เพิ่มรายชื่อนักกีฬาทุกคนในทีม
+                (team.players || []).forEach(p => {
+                  certRecipientsList.push({
+                    name: p.name,
+                    school: aw.school,
+                    detail: `ได้รับ${aw.rank} กีฬา${m.sport} (${m.category})`
+                  });
+                });
+                // เพิ่มรายชื่อครูผู้ฝึกสอนทุกคนในทีม
+                const coaches = (team.coaches && team.coaches.length > 0)
+                  ? team.coaches
+                  : (team.coachName ? [{ name: team.coachName }] : []);
+                coaches.forEach(c => {
+                  if (!c.name) return;
+                  certRecipientsList.push({
+                    name: c.name,
+                    school: aw.school,
+                    detail: `ครูผู้ฝึกสอนทีม${aw.rank} กีฬา${m.sport} (${m.category})`
+                  });
+                });
+              } else {
+                certRecipientsList.push({
+                  name: aw.school,
+                  school: aw.school,
+                  detail: `ได้รับ${aw.rank} กีฬา${m.sport} (${m.category})`
+                });
+              }
+            });
+          });
+        } else {
+          appData.referees.forEach(r => {
+            if (selectedSchool && r.schoolName !== selectedSchool) return;
+            if (fSport && r.sport !== fSport) return;
+            certRecipientsList.push({
+              name: r.fullName,
+              school: r.schoolName,
+              detail: `ปฏิบัติหน้าที่ ${r.position} กีฬา${r.sport}`
+            });
+          });
+        }
+      }
+
+      const sel = document.getElementById('cert-recipient-select');
+      if (requireSchoolSelection) {
+        sel.innerHTML = '<option value="">-- กรุณาเลือกชื่อโรงเรียนด้านบนก่อน --</option>';
+      } else if (certRecipientsList.length === 0) {
+        sel.innerHTML = '<option value="">-- ยังไม่มีรายชื่อผู้ได้รับรางวัลตามเงื่อนไขที่เลือก --</option>';
+      } else {
+        sel.innerHTML = certRecipientsList.map((item, idx) =>
+          `<option value="${idx}">${escapeHtml(item.name)} — ${escapeHtml(item.detail)}</option>`
+        ).join('');
+      }
+      updateCertPreview();
+    }
+
+    function getTemplateForSchool(schoolName) {
+      const list = appData.certTemplates || [];
+      if (list.length === 0) return appData.certTemplate || appData.defaultCertTemplate || {};
+      const specific = schoolName ? list.find(t => t.assignedSchool === schoolName) : null;
+      if (specific) return specific;
+      return list.find(t => t.assignedSchool === 'ALL') || list[0];
+    }
+
+    function buildCertificateHTML(tplOverride, recipientOverride) {
+      const idx = document.getElementById('cert-recipient-select') ? document.getElementById('cert-recipient-select').value : '';
+      const item = recipientOverride || (idx !== '' ? certRecipientsList[idx] : null) || {
+        name: 'กรุณาเลือกผู้รับจากฐานข้อมูล',
+        school: currentUser ? currentUser.schoolName : '',
+        detail: 'ระบบจะดึงรายชื่อนักกีฬาและครูผู้ฝึกสอนที่ได้รับรางวัลโดยอัตโนมัติ'
+      };
+
+      const targetSchool = item.school || (document.getElementById('cert-school-filter') ? document.getElementById('cert-school-filter').value : '');
+      const t = tplOverride || getTemplateForSchool(targetSchool);
+      const networkName = t.networkName || 'เครือข่ายพัฒนาคุณภาพการศึกษา';
+      const eventTitle = t.eventTitle || 'การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569';
+      const dateText = t.dateText || 'ให้ไว้ ณ วันที่ 16 ธันวาคม พ.ศ. 2569';
+      const signerName = t.signerName || 'นายสมชาย ใจดี';
+      const signerPosition = t.signerPosition || 'ประธานเครือข่ายพัฒนาคุณภาพการศึกษา';
+      const bgUrl = (t.bgImageUrl || '').trim();
+      const sigUrl = (t.signatureImageUrl || '').trim();
+      const textColor = t.textColor || '#0F172A';
+      const accentColor = t.accentColor || '#B45309';
+
+      const bgStyle = bgUrl ? `background-image: url('${escapeHtml(bgUrl)}');` : '';
+      const cornerSvg = `<svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 56V16C4 9.37258 9.37258 4 16 4H56" stroke="${escapeHtml(accentColor)}" stroke-width="4"/><path d="M12 44V18C12 14.6863 14.6863 12 18 12H44" stroke="#1E3A8A" stroke-width="2"/><circle cx="14" cy="14" r="3.5" fill="${escapeHtml(accentColor)}"/></svg>`;
+
+      const borderHtml = bgUrl ? '' : `
+      <div class="cert-official-frame" style="border-color:${escapeHtml(accentColor)};"></div>
+      <div class="cert-corner-ornament tl">${cornerSvg}</div>
+      <div class="cert-corner-ornament tr">${cornerSvg}</div>
+      <div class="cert-corner-ornament bl">${cornerSvg}</div>
+      <div class="cert-corner-ornament br">${cornerSvg}</div>
+    `;
+
+      const emblemSvg = bgUrl ? '' : `
+      <div class="cert-emblem">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="28" fill="#FEF3C7" stroke="${escapeHtml(accentColor)}" stroke-width="3"/>
+          <path d="M22 20H42V30C42 36 37.5 40 32 40C26.5 40 22 36 22 30V20Z" fill="${escapeHtml(accentColor)}"/>
+          <path d="M22 23H16C16 29 19 32 22 32M42 23H48C48 29 45 32 42 32" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="29" y="40" width="6" height="8" fill="#1E3A8A"/>
+          <rect x="23" y="48" width="18" height="4" rx="2" fill="${escapeHtml(accentColor)}"/>
+        </svg>
+      </div>`;
+
+      const sampleSigSvg = `<svg class="cert-sig-img" viewBox="0 0 220 70" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M25 48C42 22 58 14 66 36C72 52 84 20 96 28C108 36 112 52 128 30C142 12 154 44 176 34C188 28 196 32 204 30" stroke="#1E3A8A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const signatureHtml = sigUrl
+        ? `<img src="${escapeHtml(sigUrl)}" class="cert-sig-img" alt="signature">`
+        : sampleSigSvg;
+
+      return `
+      <div class="cert-canvas" style="${bgStyle} color:${escapeHtml(textColor)};">
+        ${borderHtml}
+        <div class="cert-content">
+          ${emblemSvg}
+          <div class="cert-org" style="color:${escapeHtml(textColor)};">${escapeHtml(networkName)}</div>
+          <div class="cert-heading" style="color:${escapeHtml(accentColor)};">เกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า</div>
+          <div class="cert-recipient" style="color:${escapeHtml(textColor)};">${escapeHtml(item.name)}</div>
+          <div class="cert-school" style="color:${escapeHtml(textColor)};">${item.school ? 'สังกัด ' + escapeHtml(item.school) : ''}</div>
+          <div class="cert-detail" style="color:${escapeHtml(accentColor)};">${escapeHtml(item.detail)}</div>
+          <div class="cert-event" style="color:${escapeHtml(textColor)};">${escapeHtml(eventTitle)}</div>
+          <div class="cert-date" style="color:${escapeHtml(textColor)};">${escapeHtml(dateText)}</div>
+          <div class="cert-signer">
+            ${signatureHtml}
+            <div class="cert-sign-line"></div>
+            <div style="font-weight:600; color:${escapeHtml(textColor)};">(${escapeHtml(signerName)})</div>
+            <div style="font-size:0.88rem; opacity:0.82; color:${escapeHtml(textColor)};">${escapeHtml(signerPosition)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    }
+
+    function updateCertPreview() {
+      const idx = document.getElementById('cert-recipient-select') ? document.getElementById('cert-recipient-select').value : '';
+      const item = (idx !== '' ? certRecipientsList[idx] : null);
+      const sch = (item && item.school) || (document.getElementById('cert-school-filter') ? document.getElementById('cert-school-filter').value : '') || (currentUser ? currentUser.schoolName : '');
+      const usedTpl = getTemplateForSchool(sch);
+      const badgeEl = document.getElementById('cert-active-tpl-badge');
+      if (badgeEl && usedTpl) {
+        badgeEl.textContent = `🎨 รูปแบบที่ใช้: ${usedTpl.templateName || 'มาตรฐาน'} (${usedTpl.assignedSchool === 'ALL' ? 'ค่าเริ่มต้นทุกโรงเรียน' : usedTpl.assignedSchool})`;
+      }
+      document.getElementById('cert-preview-canvas').outerHTML = buildCertificateHTML()
+        .replace('class="cert-canvas"', 'id="cert-preview-canvas" class="cert-canvas"');
+    }
+
+    function printCertificateA4() {
+      const idx = document.getElementById('cert-recipient-select').value;
+      if (idx === '' || !certRecipientsList[idx]) {
+        showToast('กรุณาเลือกรายชื่อผู้รับเกียรติบัตรจากฐานข้อมูลก่อนสั่งพิมพ์', 'error');
+        return;
+      }
+      document.getElementById('print-page-style').textContent = '@page { size: A4 landscape; margin: 0; }';
+      document.getElementById('print-area').innerHTML = buildCertificateHTML();
+      window.print();
+    }
+
+    function printAllCertificatesA4() {
+      if (!certRecipientsList || certRecipientsList.length === 0) {
+        return showToast('ไม่มีรายชื่อผู้รับเกียรติบัตรตามตัวกรองที่เลือก', 'error');
+      }
+      showConfirmModal(`🖨️ ยืนยันการพิมพ์เกียรติบัตรทั้งหมด ${certRecipientsList.length} ใบ (A4 แนวนอนเรียงหน้าอัตโนมัติ)?`, () => {
+        document.getElementById('print-page-style').textContent = '@page { size: A4 landscape; margin: 0; }';
+        const pagesHtml = certRecipientsList.map((recipient, i) => {
+          const tpl = getTemplateForSchool(recipient.school);
+          const cls = i < certRecipientsList.length - 1 ? 'cert-page-break' : '';
+          return `<div class="${cls}">${buildCertificateHTML(tpl, recipient)}</div>`;
+        }).join('');
+        document.getElementById('print-area').innerHTML = pagesHtml;
+        window.print();
+      });
+    }
+
+    // SUPER ADMIN PANELS
+    function renderAdminPanels() {
+      if (!currentUser || currentUser.role !== 'Admin') return;
+
+      document.getElementById('adm-reg-open').value = appData.config.Registration_Open ? 'TRUE' : 'FALSE';
+      document.getElementById('adm-rules-url').value = appData.config.Rules_PDF_Url || '';
+      document.getElementById('adm-map-url').value = appData.config.Map_PDF_Url || '';
+      document.getElementById('adm-manual-url').value = appData.config.Manual_PDF_Url || '';
+      document.getElementById('adm-version').value = appData.config.Version || 'v3.0 (School Revision Edition)';
+      document.getElementById('adm-last-updated').value = appData.config.Last_Updated || '';
+      document.getElementById('adm-urgent-news').value = appData.config.Urgent_News || '';
+      document.getElementById('adm-changelog').value = appData.config.Changelog_Text || '';
+
+      const scOpts = appData.quotas.map(q =>
+        `<option value="${escapeHtml(q.sport)}|||${escapeHtml(q.category)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`
+      ).join('');
+      document.getElementById('draw-sport-cat').innerHTML = scOpts;
+      document.getElementById('adm-medal-sportcat').innerHTML = scOpts;
+
+      const schoolOpts = '<option value="">-- เลือกโรงเรียน --</option>' +
+        appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      document.getElementById('adm-medal-gold').innerHTML = schoolOpts;
+      document.getElementById('adm-medal-silver').innerHTML = schoolOpts;
+      document.getElementById('adm-medal-bronze').innerHTML = schoolOpts;
+
+      let mHtml = `<table><thead><tr>
+      <th>รหัส</th><th>รายการ / รอบ</th><th>คู่แข่งขัน</th><th>วัน/เวลา & สนาม</th><th>ผล/สถานะ</th><th>จัดการ</th>
+    </tr></thead><tbody>`;
+      appData.matches.forEach(m => {
+        const sc = m.scoreA !== '' ? `${m.scoreA} - ${m.scoreB}` : '-';
+        mHtml += `<tr>
+        <td><span class="badge badge-cyan">${escapeHtml(m.matchId)}</span></td>
+        <td><strong>${escapeHtml(m.sport)}</strong> (${escapeHtml(m.category)})<br><small style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</small></td>
+        <td>${escapeHtml(m.teamA)} <strong>vs</strong> ${escapeHtml(m.teamB)}</td>
+        <td>${escapeHtml(m.dateTime)}<br><small style="color:var(--text-muted);">${escapeHtml(m.venue)}</small></td>
+        <td><strong>${sc}</strong><br><small>${escapeHtml(m.status)}</small></td>
+        <td><button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์/เวลา</button></td>
+      </tr>`;
+      });
+      mHtml += '</tbody></table>';
+      document.getElementById('admin-matches-table').innerHTML = mHtml;
+
+      let rHtml = `<table><thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>กีฬา</th><th>โรงเรียน</th><th>จัดการ</th></tr></thead><tbody>`;
+      appData.referees.forEach(r => {
+        rHtml += `<tr>
+        <td>${escapeHtml(r.refId)}</td>
+        <td>${escapeHtml(r.fullName)}</td>
+        <td>${escapeHtml(r.position)}</td>
+        <td>${escapeHtml(r.sport)}</td>
+        <td>${escapeHtml(r.schoolName)}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editAdminRef('${escapeHtml(r.refId)}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAdminRef('${escapeHtml(r.refId)}')">🗑️</button>
+        </td>
+      </tr>`;
+      });
+      rHtml += '</tbody></table>';
+      document.getElementById('admin-refs-table').innerHTML = rHtml;
+
+      let qHtml = `<table><thead><tr><th>ชนิดกีฬา</th><th>รุ่นอายุ</th><th>Min - Max</th><th>รูปแบบ</th><th>จัดการ</th></tr></thead><tbody>`;
+      appData.quotas.forEach((q, idx) => {
+        qHtml += `<tr>
+        <td style="font-weight:600;">${escapeHtml(q.sport)}</td>
+        <td>${escapeHtml(q.category)}</td>
+        <td>${q.minPlayers} - ${q.maxPlayers} คน</td>
+        <td><span class="badge badge-purple">${escapeHtml(q.format)}</span></td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editAdminQuota(${idx})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAdminQuota(${idx})">🗑️</button>
+        </td>
+      </tr>`;
+      });
+      qHtml += '</tbody></table>';
+      document.getElementById('admin-quotas-table').innerHTML = qHtml;
+
+      const docs = appData.documents || [];
+      let dHtml = `<table><thead><tr><th>ชื่อเอกสาร</th><th>โฟลเดอร์จัดเก็บ</th><th>วันที่อัปโหลด</th><th>จัดการ</th></tr></thead><tbody>`;
+      if (docs.length === 0) {
+        dHtml += `<tr><td colspan="4" class="text-center">ยังไม่มีเอกสาร PDF ที่อัปโหลด</td></tr>`;
+      } else {
+        docs.forEach(d => {
+          dHtml += `<tr>
+          <td style="font-weight:600;">📄 ${escapeHtml(d.title)}.pdf</td>
+          <td><span class="badge badge-cyan">${escapeHtml(d.category)}</span></td>
+          <td>${escapeHtml(d.uploadedAt)}</td>
+          <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+            <a href="${escapeHtml(d.fileUrl)}" target="_blank" class="btn btn-outline btn-sm">👁️ เปิดดู</a>
+            <button class="btn btn-success btn-sm" onclick="setAsMainPdf('rules', '${escapeHtml(d.fileUrl)}')">📌 ระเบียบการหลัก</button>
+            <button class="btn btn-success btn-sm" onclick="setAsMainPdf('map', '${escapeHtml(d.fileUrl)}')">🗺️ แผนผังหลัก</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePdfDoc('${escapeHtml(d.docId)}')">🗑️</button>
+          </td>
+        </tr>`;
+        });
+      }
+      dHtml += '</tbody></table>';
+      document.getElementById('admin-docs-table').innerHTML = dHtml;
+
+      const ct = appData.certTemplate || {};
+      document.getElementById('studio-network').value = ct.networkName || '';
+      document.getElementById('studio-event').value = ct.eventTitle || '';
+      document.getElementById('studio-date').value = ct.dateText || '';
+      document.getElementById('studio-signer-name').value = ct.signerName || '';
+      document.getElementById('studio-signer-pos').value = ct.signerPosition || '';
+      document.getElementById('studio-text-color').value = ct.textColor || '#0F172A';
+      document.getElementById('studio-accent-color').value = ct.accentColor || '#B45309';
+      renderStudioTemplateList();
+      renderCateringSummary();
+    }
+
+    // CATERING & BUDGET SUMMARY
+    function computeCateringData() {
+      const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
+      const schoolList = appData.schools || [];
+      const rows = schoolList.map(school => {
+        const athSet = new Set();
+        const coachSet = new Set();
+        appData.athletes.filter(a => a.schoolName === school).forEach(a => {
+          (a.players || []).forEach(p => { if (norm(p.name)) athSet.add(norm(p.name)); });
+          const cs = (a.coaches && a.coaches.length) ? a.coaches : (a.coachName ? [{ name: a.coachName }] : []);
+          cs.forEach(c => { if (norm(c.name)) coachSet.add(norm(c.name)); });
+        });
+        const refCount = appData.referees.filter(r => r.schoolName === school).length;
+        const athletes = athSet.size;
+        const coaches = coachSet.size;
+        const referees = refCount;
+        const total = athletes + coaches + referees;
+        return { school, athletes, coaches, referees, total };
+      });
+      return rows;
+    }
+
+    function renderCateringSummary() {
+      const rows = computeCateringData();
+
+      // School User own summary card
+      const schoolBox = document.getElementById('school-catering-summary');
+      if (schoolBox && currentUser) {
+        const myRows = currentUser.role === 'School'
+          ? rows.filter(r => r.school === currentUser.schoolName)
+          : rows;
+        const totAth = myRows.reduce((s, r) => s + r.athletes, 0);
+        const totCoach = myRows.reduce((s, r) => s + r.coaches, 0);
+        const totRef = myRows.reduce((s, r) => s + r.referees, 0);
+        const totAll = totAth + totCoach + totRef;
+        schoolBox.innerHTML = `<div class="grid-4">
+        <div class="reg-dash-card"><div><div class="reg-dash-cat">นักกีฬา (ไม่ซ้ำคน)</div><div class="reg-dash-sport" style="font-size:1.35rem;">${totAth} คน</div></div><span>🏃</span></div>
+        <div class="reg-dash-card"><div><div class="reg-dash-cat">ครูผู้ฝึกสอน</div><div class="reg-dash-sport" style="font-size:1.35rem;">${totCoach} คน</div></div><span>👨‍🏫</span></div>
+        <div class="reg-dash-card"><div><div class="reg-dash-cat">กรรมการตัดสิน</div><div class="reg-dash-sport" style="font-size:1.35rem;">${totRef} คน</div></div><span>⚖️</span></div>
+        <div class="reg-dash-card registered"><div><div class="reg-dash-cat">ยอดรวมสุทธิ</div><div class="reg-dash-sport" style="font-size:1.35rem; color:var(--green);">${totAll} คน</div></div><span>🍱</span></div>
+      </div>`;
+      }
+
+      // Admin full catering & budget summary
+      const tableEl = document.getElementById('catering-summary-table');
+      const totalsEl = document.getElementById('catering-summary-totals');
+      if (!tableEl || !totalsEl) return;
+
+      const mealPrice = Number(document.getElementById('cat-meal-price').value) || 0;
+      const mealCount = Number(document.getElementById('cat-meal-count').value) || 0;
+      const drinkPrice = Number(document.getElementById('cat-drink-price').value) || 0;
+      const reserve = Number(document.getElementById('cat-reserve').value) || 0;
+      const perPersonCost = (mealPrice * mealCount) + drinkPrice;
+
+      let sumAth = 0, sumCoach = 0, sumRef = 0, sumAll = 0, sumCost = 0;
+      let html = `<table><thead><tr>
+      <th>โรงเรียน</th><th class="text-center">นักกีฬา (ไม่ซ้ำ)</th><th class="text-center">ครูผู้ฝึกสอน</th>
+      <th class="text-center">กรรมการ</th><th class="text-center">รวม (คน)</th><th class="text-center">งบอาหาร+น้ำ (บาท)</th>
+    </tr></thead><tbody>`;
+
+      rows.forEach(r => {
+        const cost = r.total * perPersonCost;
+        sumAth += r.athletes; sumCoach += r.coaches; sumRef += r.referees; sumAll += r.total; sumCost += cost;
+        html += `<tr>
+        <td style="font-weight:600;">${escapeHtml(r.school)}</td>
+        <td class="text-center">${r.athletes}</td>
+        <td class="text-center">${r.coaches}</td>
+        <td class="text-center">${r.referees}</td>
+        <td class="text-center" style="font-weight:700; color:var(--blue-primary);">${r.total}</td>
+        <td class="text-center" style="font-weight:600;">${cost.toLocaleString('th-TH')} ฿</td>
+      </tr>`;
+      });
+      const grandTotal = sumCost + reserve;
+      html += `<tr style="background:#EFF6FF; font-weight:700;">
+      <td>รวมทั้งหมด (${rows.length} โรงเรียน)</td>
+      <td class="text-center">${sumAth}</td>
+      <td class="text-center">${sumCoach}</td>
+      <td class="text-center">${sumRef}</td>
+      <td class="text-center" style="color:var(--blue-dark);">${sumAll}</td>
+      <td class="text-center" style="color:var(--green);">${sumCost.toLocaleString('th-TH')} ฿</td>
+    </tr></tbody></table>`;
+      tableEl.innerHTML = html;
+
+      totalsEl.innerHTML = `<div class="grid-3">
+      <div class="reg-dash-card"><div><div class="reg-dash-cat">ยอดบุคลากรรวมทั้งเครือข่าย</div><div class="reg-dash-sport" style="font-size:1.35rem;">${sumAll.toLocaleString('th-TH')} คน</div></div><span>👥</span></div>
+      <div class="reg-dash-card"><div><div class="reg-dash-cat">ค่าอาหาร+น้ำ (${mealCount} มื้อ)</div><div class="reg-dash-sport" style="font-size:1.35rem;">${sumCost.toLocaleString('th-TH')} บาท</div></div><span>🍱</span></div>
+      <div class="reg-dash-card registered"><div><div class="reg-dash-cat">งบประมาณสุทธิ (+สำรอง ${reserve.toLocaleString('th-TH')})</div><div class="reg-dash-sport" style="font-size:1.35rem; color:var(--green);">${grandTotal.toLocaleString('th-TH')} บาท</div></div><span>💰</span></div>
+    </div>`;
+    }
+
+    function printCateringA4() {
+      renderCateringSummary();
+      const mealPrice = Number(document.getElementById('cat-meal-price').value) || 0;
+      const mealCount = Number(document.getElementById('cat-meal-count').value) || 0;
+      const drinkPrice = Number(document.getElementById('cat-drink-price').value) || 0;
+      const reserve = Number(document.getElementById('cat-reserve').value) || 0;
+      const perPerson = (mealPrice * mealCount) + drinkPrice;
+      const rows = computeCateringData();
+      let sumAll = 0, sumCost = 0;
+      const trs = rows.map((r, i) => {
+        const c = r.total * perPerson;
+        sumAll += r.total; sumCost += c;
+        return `<tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td>${escapeHtml(r.school)}</td>
+        <td style="text-align:center;">${r.athletes}</td>
+        <td style="text-align:center;">${r.coaches}</td>
+        <td style="text-align:center;">${r.referees}</td>
+        <td style="text-align:center; font-weight:700;">${r.total}</td>
+        <td style="text-align:right;">${c.toLocaleString('th-TH')}</td>
+      </tr>`;
+      }).join('');
+
+      document.getElementById('print-page-style').textContent = '@page { size: A4 portrait; margin: 14mm; }';
+      document.getElementById('print-area').innerHTML = `
+      <div class="print-sheet">
+        <div style="text-align:center; margin-bottom:12px;">
+          <h2>ใบสรุปยอดอาหาร น้ำดื่ม และงบประมาณการแข่งขันกีฬาเครือข่ายโรงเรียน</h2>
+          <div style="font-size:12px;">
+            ค่าอาหาร ${mealPrice} บาท/มื้อ × ${mealCount} มื้อ + น้ำดื่ม ${drinkPrice} บาท/คน (รวม ${perPerson} บาท/คน) | งบสำรอง ${reserve.toLocaleString('th-TH')} บาท
+          </div>
+        </div>
+        <table class="print-table">
+          <thead><tr><th>ที่</th><th>โรงเรียน</th><th>นักกีฬา</th><th>ผู้ฝึกสอน</th><th>กรรมการ</th><th>รวม (คน)</th><th>งบประมาณ (บาท)</th></tr></thead>
+          <tbody>
+            ${trs}
+            <tr style="font-weight:700; background:#F1F5F9;">
+              <td colspan="5" style="text-align:right;">รวมยอดสุทธิทั้งเครือข่าย (+ งบสำรอง ${reserve.toLocaleString('th-TH')} บาท)</td>
+              <td style="text-align:center;">${sumAll}</td>
+              <td style="text-align:right;">${(sumCost + reserve).toLocaleString('th-TH')}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:24px; display:flex; justify-content:space-between; font-size:12px;">
+          <div>ลงชื่อ .................................................... ฝ่ายสวัสดิการ</div>
+          <div>ลงชื่อ .................................................... ฝ่ายการเงิน/อนุมัติ</div>
+        </div>
+      </div>
+    `;
+      window.print();
+    }
+
+    function exportCateringCSV() {
+      const mealPrice = Number(document.getElementById('cat-meal-price').value) || 0;
+      const mealCount = Number(document.getElementById('cat-meal-count').value) || 0;
+      const drinkPrice = Number(document.getElementById('cat-drink-price').value) || 0;
+      const reserve = Number(document.getElementById('cat-reserve').value) || 0;
+      const perPerson = (mealPrice * mealCount) + drinkPrice;
+      const rows = computeCateringData();
+      let csv = 'โรงเรียน,นักกีฬา(ไม่ซ้ำ),ครูผู้ฝึกสอน,กรรมการตัดสิน,รวม(คน),งบอาหารและน้ำ(บาท)\n';
+      let sumAll = 0, sumCost = 0;
+      rows.forEach(r => {
+        const c = r.total * perPerson;
+        sumAll += r.total; sumCost += c;
+        csv += `"${r.school}",${r.athletes},${r.coaches},${r.referees},${r.total},${c}\n`;
+      });
+      csv += `"งบสำรอง/อื่นๆ",,,,,${reserve}\n`;
+      csv += `"รวมงบประมาณสุทธิ",,,,${sumAll},${sumCost + reserve}\n`;
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'catering_budget_summary.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลด catering_budget_summary.csv สำเร็จ', 'success');
+    }
+
+    function runResetTestData() {
+      showConfirmModal('⚠️ ยืนยันครั้งที่ 1: ต้องการล้างข้อมูลทดสอบทั้งหมด (Athletes, Referees, Matches, Medals) เพื่อเตรียมเปิดรับสมัครจริงใช่หรือไม่?', () => {
+        showPasswordConfirmModal('ข้อมูลนักกีฬา กรรมการ สายแข่ง และเหรียญรางวัลจะถูกลบถาวร (บัญชี 9 โรงเรียนและโควต้ากีฬาจะยังคงอยู่)', () => {
+          showLoading('🧹 กำลังล้างข้อมูลทดสอบ...');
+          google.script.run
+            .withSuccessHandler(res => {
+              hideLoading();
+              showToast(res.message, res.success ? 'success' : 'error');
+              if (res.success) loadAllData();
+            })
+            .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+            .resetTestDataOnly(currentUser);
+        });
+      });
+    }
+
+    function runInitSystem() {
+      showLoading('🛠️ กำลังตรวจสอบและซิงก์โครงสร้างชีต...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          loadAllData();
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .initFullSystem();
+    }
+
+    function runResetCleanSystem() {
+      showConfirmModal('⚠️ คำเตือนขั้นที่ 1: การรีเซ็ตระบบทั้งหมดจะลบข้อมูลและรีเซ็ตทุกชีตกลับเป็นค่าเริ่มต้น ยืนยันหรือไม่?', () => {
+        showPasswordConfirmModal('ข้อมูลทั้งหมดใน Google Sheets จะถูกรีเซ็ตกลับเป็นค่าเริ่มต้น!', () => {
+          showLoading('🔄 กำลังรีเซ็ตระบบทั้งหมด...');
+          google.script.run
+            .withSuccessHandler(res => {
+              hideLoading();
+              showToast(res.message, res.success ? 'success' : 'error');
+              if (res.success) {
+                loadAllData();
+                loadAdminUsers();
+              }
+            })
+            .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+            .resetAndInitCleanSystem(currentUser);
+        });
+      });
+    }
+
+    function saveAdminConfig() {
+      const payload = {
+        Registration_Open: document.getElementById('adm-reg-open').value === 'TRUE',
+        Urgent_News: document.getElementById('adm-urgent-news').value.trim(),
+        Rules_PDF_Url: document.getElementById('adm-rules-url').value.trim(),
+        Map_PDF_Url: document.getElementById('adm-map-url').value.trim(),
+        Manual_PDF_Url: document.getElementById('adm-manual-url').value.trim(),
+        Version: document.getElementById('adm-version').value.trim(),
+        Last_Updated: document.getElementById('adm-last-updated').value.trim(),
+        Changelog_Text: document.getElementById('adm-changelog').value.trim()
+      };
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .updateSystemConfig(payload, currentUser);
+    }
+
+    function openChangelogModal() {
+      const cfg = appData.config || {};
+      document.getElementById('changelog-version-pill').textContent = 'Version ' + (cfg.Version || 'v3.0');
+      document.getElementById('changelog-date-pill').textContent = 'อัปเดตล่าสุด: ' + (cfg.Last_Updated || '-');
+      document.getElementById('changelog-body').textContent = cfg.Changelog_Text || 'ไม่มีข้อมูลบันทึกการอัปเดต';
+      document.getElementById('changelog-modal').classList.add('open');
+    }
+
+    function openManualModal() {
+      const cfg = appData.config || {};
+      document.getElementById('manual-version-sub').textContent =
+        `Version ${cfg.Version || 'v3.0'} • อัปเดตล่าสุด: ${cfg.Last_Updated || '-'}`;
+      const driveBtn = document.getElementById('btn-manual-drive-pdf');
+      if (cfg.Manual_PDF_Url) {
+        driveBtn.href = cfg.Manual_PDF_Url;
+        driveBtn.style.display = 'inline-flex';
+      } else {
+        driveBtn.style.display = 'none';
+      }
+      document.getElementById('manual-modal').classList.add('open');
+    }
+
+    function printManualA4() {
+      const cfg = appData.config || {};
+      const bodyHtml = document.getElementById('manual-interactive-body').innerHTML;
+      document.getElementById('print-page-style').textContent = '@page { size: A4 portrait; margin: 14mm; }';
+      document.getElementById('print-area').innerHTML = `
+      <div class="print-sheet">
+        <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:14px;">
+          <h2>คู่มือการใช้งานระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน (SMART SPORTS AI)</h2>
+          <div style="font-size:12px;">
+            <strong>Version:</strong> ${escapeHtml(cfg.Version || 'v3.0')} | <strong>อัปเดตล่าสุด:</strong> ${escapeHtml(cfg.Last_Updated || '-')}
+          </div>
+        </div>
+        <style>
+          .print-sheet .manual-block { border:1px solid #999; border-radius:6px; padding:10px 12px; margin-bottom:10px; page-break-inside:avoid; }
+          .print-sheet .manual-block h4 { color:#000; margin-bottom:6px; font-size:14px; }
+          .print-sheet .manual-block ol, .print-sheet .manual-block ul { padding-left:18px; color:#000; font-size:12px; }
+          .print-sheet .manual-block li { margin-bottom:3px; }
+        </style>
+        ${bodyHtml}
+      </div>
+    `;
+      window.print();
+    }
+
+    function runAutoDraw() {
+      const val = document.getElementById('draw-sport-cat').value || '';
+      const [sport, category] = val.split('|||');
+      if (!sport) return showToast('กรุณาเลือกรายการกีฬา', 'error');
+
+      const params = {
+        sport,
+        category,
+        formatOverride: document.getElementById('draw-format').value,
+        startDateTime: document.getElementById('draw-datetime').value.trim(),
+        venue: document.getElementById('draw-venue').value.trim(),
+        clearExisting: document.getElementById('draw-clear').checked
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .generateBracketDraw(params, currentUser);
+    }
+
+    function openMatchModal(matchId) {
+      const m = appData.matches.find(x => x.matchId === matchId);
+      if (!m) return;
+      document.getElementById('mm-match-id').value = m.matchId;
+      document.getElementById('match-modal-title').textContent = `📝 คู่ ${m.matchId}: ${m.sport} (${m.category})`;
+      document.getElementById('mm-round').value = m.roundGroup;
+      document.getElementById('mm-datetime').value = m.dateTime;
+      document.getElementById('mm-venue').value = m.venue;
+      document.getElementById('mm-label-a').textContent = `คะแนน: ${m.teamA}`;
+      document.getElementById('mm-label-b').textContent = `คะแนน: ${m.teamB}`;
+      document.getElementById('mm-score-a').value = m.scoreA !== '' ? m.scoreA : 0;
+      document.getElementById('mm-score-b').value = m.scoreB !== '' ? m.scoreB : 0;
+
+      const tb = document.getElementById('mm-tiebreaker');
+      tb.innerHTML = `<option value="">-- คำนวณตามคะแนน (เสมอ = แบ่ง 1 แต้ม) --</option>
+      <option value="${escapeHtml(m.teamA)}">ผู้ชนะตัดสิน: ${escapeHtml(m.teamA)}</option>
+      <option value="${escapeHtml(m.teamB)}">ผู้ชนะตัดสิน: ${escapeHtml(m.teamB)}</option>`;
+
+      document.getElementById('match-modal').classList.add('open');
+    }
+
+    function submitMatchScore() {
+      const matchId = document.getElementById('mm-match-id').value;
+      const sched = {
+        matchId,
+        roundGroup: document.getElementById('mm-round').value.trim(),
+        dateTime: document.getElementById('mm-datetime').value.trim(),
+        venue: document.getElementById('mm-venue').value.trim()
+      };
+      const scorePayload = {
+        matchId,
+        scoreA: document.getElementById('mm-score-a').value,
+        scoreB: document.getElementById('mm-score-b').value,
+        tieBreakerWinner: document.getElementById('mm-tiebreaker').value
+      };
+
+      showConfirmModal(`ยืนยันบันทึกผลการแข่งขันคู่ ${matchId} (${scorePayload.scoreA} - ${scorePayload.scoreB})?`, () => {
+        showLoading('🏆 กำลังบันทึกสกอร์และคำนวณคะแนน...');
+        google.script.run
+          .withSuccessHandler(() => {
+            google.script.run
+              .withSuccessHandler(res => {
+                hideLoading();
+                showToast(res.message, res.success ? 'success' : 'error');
+                if (res.success) { closeModal('match-modal'); loadAllData(); }
+              })
+              .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+              .recordMatchScore(scorePayload, currentUser);
+          })
+          .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+          .updateMatchSchedule(sched, currentUser);
+      });
+    }
+
+    function submitMatchScheduleOnly() {
+      const sched = {
+        matchId: document.getElementById('mm-match-id').value,
+        roundGroup: document.getElementById('mm-round').value.trim(),
+        dateTime: document.getElementById('mm-datetime').value.trim(),
+        venue: document.getElementById('mm-venue').value.trim()
+      };
+      showConfirmModal(`ยืนยันแก้ไขเวลา/สนามคู่ ${sched.matchId} (${sched.dateTime} | ${sched.venue})?`, () => {
+        showLoading('📅 กำลังบันทึกตารางแข่งขัน...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) { closeModal('match-modal'); loadAllData(); }
+          })
+          .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+          .updateMatchSchedule(sched, currentUser);
+      });
+    }
+
+    function saveAdminMedal() {
+      const val = document.getElementById('adm-medal-sportcat').value || '';
+      const [sport, category] = val.split('|||');
+      const payload = {
+        sport,
+        category,
+        gold: document.getElementById('adm-medal-gold').value,
+        silver: document.getElementById('adm-medal-silver').value,
+        bronze: document.getElementById('adm-medal-bronze').value
+      };
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .saveMedalsResult(payload, currentUser);
+    }
+
+    function loadAdminUsers() {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res.success) return;
+          adminUsersCache = res.users || [];
+          let html = `<table><thead><tr><th>Username</th><th>Password</th><th>Role</th><th>โรงเรียน/หน่วยงาน</th><th>จัดการ</th></tr></thead><tbody>`;
+          adminUsersCache.forEach(u => {
+            html += `<tr>
+            <td style="font-weight:600;">${escapeHtml(u.username)}</td>
+            <td><code>${escapeHtml(u.password)}</code></td>
+            <td><span class="badge ${u.role === 'Admin' ? 'badge-purple' : 'badge-cyan'}">${escapeHtml(u.role)}</span></td>
+            <td>${escapeHtml(u.schoolName)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="fillUserForm('${escapeHtml(u.username)}')">✏️ แก้ไข/รีเซ็ต</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAdminUser('${escapeHtml(u.username)}')">🗑️</button>
+            </td>
+          </tr>`;
+          });
+          html += '</tbody></table>';
+          document.getElementById('admin-users-table').innerHTML = html;
+        })
+        .getAdminUsers(currentUser);
+    }
+
+    function fillUserForm(username) {
+      const u = adminUsersCache.find(x => x.username === username);
+      if (!u) return;
+      document.getElementById('adm-u-name').value = u.username;
+      document.getElementById('adm-u-pass').value = u.password;
+      document.getElementById('adm-u-role').value = u.role;
+      document.getElementById('adm-u-school').value = u.schoolName;
+    }
+
+    function saveAdminUser() {
+      const payload = {
+        username: document.getElementById('adm-u-name').value.trim(),
+        password: document.getElementById('adm-u-pass').value.trim(),
+        role: document.getElementById('adm-u-role').value,
+        schoolName: document.getElementById('adm-u-school').value.trim()
+      };
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) { loadAdminUsers(); loadAllData(); }
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .saveUserAccount(payload, currentUser);
+    }
+
+    function deleteAdminUser(username) {
+      showConfirmModal(`ยืนยันการลบบัญชี ${username}?`, () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) { loadAdminUsers(); loadAllData(); }
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deleteUserAccount(username, currentUser);
+      });
+    }
+
+    function editAdminRef(refId) {
+      const r = appData.referees.find(x => x.refId === refId);
+      if (!r) return;
+      document.getElementById('adm-ref-id').value = r.refId;
+      document.getElementById('adm-ref-name').value = r.fullName;
+      document.getElementById('adm-ref-pos').value = r.position;
+      document.getElementById('adm-ref-sport').value = r.sport;
+      document.getElementById('adm-ref-school').value = r.schoolName;
+    }
+
+    function clearRefForm() {
+      document.getElementById('adm-ref-id').value = '';
+      document.getElementById('adm-ref-name').value = '';
+      document.getElementById('adm-ref-pos').value = '';
+      document.getElementById('adm-ref-sport').value = '';
+      document.getElementById('adm-ref-school').value = '';
+    }
+
+    function saveAdminReferee() {
+      const payload = {
+        refId: document.getElementById('adm-ref-id').value,
+        fullName: document.getElementById('adm-ref-name').value.trim(),
+        position: document.getElementById('adm-ref-pos').value.trim(),
+        sport: document.getElementById('adm-ref-sport').value.trim(),
+        schoolName: document.getElementById('adm-ref-school').value.trim()
+      };
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) { clearRefForm(); loadAllData(); }
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .saveReferee(payload, currentUser);
+    }
+
+    function deleteAdminRef(refId) {
+      showConfirmModal('ยืนยันการลบข้อมูลกรรมการ?', () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deleteReferee(refId, currentUser);
+      });
+    }
+
+    function editAdminQuota(idx) {
+      const q = appData.quotas[idx];
+      if (!q) return;
+      document.getElementById('adm-q-orig-sport').value = q.sport;
+      document.getElementById('adm-q-orig-cat').value = q.category;
+      document.getElementById('adm-q-sport').value = q.sport;
+      document.getElementById('adm-q-cat').value = q.category;
+      document.getElementById('adm-q-min').value = q.minPlayers;
+      document.getElementById('adm-q-max').value = q.maxPlayers;
+      document.getElementById('adm-q-format').value = q.format;
+    }
+
+    function clearQuotaForm() {
+      document.getElementById('adm-q-orig-sport').value = '';
+      document.getElementById('adm-q-orig-cat').value = '';
+      document.getElementById('adm-q-sport').value = '';
+      document.getElementById('adm-q-cat').value = '';
+      document.getElementById('adm-q-min').value = 5;
+      document.getElementById('adm-q-max').value = 12;
+    }
+
+    function saveAdminQuota() {
+      const payload = {
+        origSport: document.getElementById('adm-q-orig-sport').value,
+        origCategory: document.getElementById('adm-q-orig-cat').value,
+        sport: document.getElementById('adm-q-sport').value.trim(),
+        category: document.getElementById('adm-q-cat').value.trim(),
+        minPlayers: document.getElementById('adm-q-min').value,
+        maxPlayers: document.getElementById('adm-q-max').value,
+        format: document.getElementById('adm-q-format').value
+      };
+      const actionLabel = payload.origSport ? 'แก้ไขโควต้า' : 'เพิ่มโควต้าใหม่';
+      showConfirmModal(`ยืนยัน${actionLabel}: ${payload.sport} (${payload.category}) [${payload.minPlayers}-${payload.maxPlayers} คน]?`, () => {
+        showLoading('💾 กำลังบันทึกโควต้ากีฬา...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) { clearQuotaForm(); loadAllData(); }
+          })
+          .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+          .saveSportQuota(payload, currentUser);
+      });
+    }
+
+    function deleteAdminQuota(idx) {
+      const q = appData.quotas[idx];
+      if (!q) return;
+      showConfirmModal(`ยืนยันการลบรายการ ${q.sport} (${q.category})?`, () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deleteSportQuota(q.sport, q.category, currentUser);
+      });
+    }
+
+    function uploadPdfFile() {
+      const title = document.getElementById('pdf-title-input').value.trim();
+      const category = document.getElementById('pdf-cat-select').value;
+      const fileInput = document.getElementById('pdf-file-input');
+      const file = fileInput.files[0];
+
+      if (!title) return showToast('กรุณาตั้งชื่อเอกสารก่อนอัปโหลด', 'error');
+      if (!file) return showToast('กรุณาเลือกไฟล์ PDF', 'error');
+      if (file.size > 15 * 1024 * 1024) return showToast('ไฟล์มีขนาดใหญ่เกิน 15 MB', 'error');
+
+      const btn = document.getElementById('btn-upload-pdf');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังอัปโหลดลง Drive...';
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.textContent = '☁️ อัปโหลด PDF & เปิดสิทธิ์สาธารณะ';
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) {
+              document.getElementById('pdf-title-input').value = '';
+              fileInput.value = '';
+              loadAllData();
+            }
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.textContent = '☁️ อัปโหลด PDF & เปิดสิทธิ์สาธารณะ';
+            showToast(err.message, 'error');
+          })
+          .uploadPdfDocument(e.target.result, title, category, currentUser);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setAsMainPdf(docType, fileUrl) {
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => showToast(err.message, 'error'))
+        .setMainPdfUrl(docType, fileUrl, currentUser);
+    }
+
+    function deletePdfDoc(docId) {
+      showConfirmModal('ยืนยันการลบไฟล์ PDF นี้ออกจาก Google Drive?', () => {
+        google.script.run
+          .withSuccessHandler(res => {
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => showToast(err.message, 'error'))
+          .deletePdfDocument(docId, currentUser);
+      });
+    }
+
+    function handleStudioImageUpload(input, type) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = type === 'bg' ? 1123 : 380;
+          const maxH = type === 'bg' ? 794 : 150;
+          let w = img.width;
+          let h = img.height;
+          const ratio = Math.min(maxW / w, maxH / h, 1);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const dataUrl = type === 'bg'
+            ? canvas.toDataURL('image/jpeg', 0.82)
+            : canvas.toDataURL('image/png');
+
+          if (type === 'bg') {
+            document.getElementById('studio-bg-url').value = dataUrl;
+          } else {
+            document.getElementById('studio-sig-url').value = dataUrl;
+          }
+          updateStudioPreview();
+          showToast(type === 'bg' ? 'นำเข้าภาพพื้นหลังเกียรติบัตรแล้ว' : 'นำเข้าลายเซ็นอิเล็กทรอนิกส์แล้ว', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderStudioTemplateList() {
+      const list = appData.certTemplates || [appData.certTemplate || appData.defaultCertTemplate];
+      const schoolSel = document.getElementById('studio-tpl-school');
+      if (schoolSel) {
+        schoolSel.innerHTML = `<option value="ALL">🌐 ALL (ค่าเริ่มต้นทุกโรงเรียน)</option>` +
+          (appData.schools || []).map(s => `<option value="${escapeHtml(s)}">🏫 ${escapeHtml(s)}</option>`).join('');
+      }
+
+      const tblEl = document.getElementById('studio-tpl-table');
+      if (tblEl) {
+        tblEl.innerHTML = `<table><thead><tr><th>รหัส</th><th>ชื่อรูปแบบเกียรติบัตร</th><th>ผูกกับโรงเรียน</th><th>จัดการ</th></tr></thead><tbody>` +
+          list.map(t => `<tr>
+          <td><span class="badge badge-cyan">${escapeHtml(t.templateId)}</span></td>
+          <td style="font-weight:600;">${escapeHtml(t.templateName)}</td>
+          <td><span class="badge ${t.assignedSchool === 'ALL' ? 'badge-purple' : 'badge-green'}">${t.assignedSchool === 'ALL' ? '🌐 ALL (ทุกโรงเรียน)' : escapeHtml(t.assignedSchool)}</span></td>
+          <td style="display:flex; gap:0.35rem;">
+            <button class="btn btn-outline btn-sm" onclick="selectStudioTemplate('${escapeHtml(t.templateId)}')">✏️ แก้ไข/ใช้งาน</button>
+            ${t.templateId !== 'TPL-DEFAULT' ? `<button class="btn btn-danger btn-sm" onclick="deleteStudioTemplate('${escapeHtml(t.templateId)}')">🗑️</button>` : ''}
+          </td>
+        </tr>`).join('') + `</tbody></table>`;
+      }
+
+      const activeId = document.getElementById('studio-tpl-id').value;
+      const current = list.find(t => t.templateId === activeId) || list[0];
+      if (current) loadStudioFields(current);
+    }
+
+    function loadStudioFields(t) {
+      document.getElementById('studio-tpl-id').value = t.templateId || 'TPL-DEFAULT';
+      document.getElementById('studio-tpl-name').value = t.templateName || '';
+      document.getElementById('studio-tpl-school').value = t.assignedSchool || 'ALL';
+      document.getElementById('studio-network').value = t.networkName || '';
+      document.getElementById('studio-event').value = t.eventTitle || '';
+      document.getElementById('studio-date').value = t.dateText || '';
+      document.getElementById('studio-signer-name').value = t.signerName || '';
+      document.getElementById('studio-signer-pos').value = t.signerPosition || '';
+      document.getElementById('studio-text-color').value = t.textColor || '#0F172A';
+      document.getElementById('studio-accent-color').value = t.accentColor || '#B45309';
+      document.getElementById('studio-bg-url').value = t.bgImageUrl || '';
+      document.getElementById('studio-sig-url').value = t.signatureImageUrl || '';
+      updateStudioPreview();
+    }
+
+    function selectStudioTemplate(tplId) {
+      const list = appData.certTemplates || [];
+      const found = list.find(t => t.templateId === tplId);
+      if (!found) return;
+      document.getElementById('studio-editor-heading').textContent = `🎨 แก้ไขรูปแบบ: ${found.templateName}`;
+      loadStudioFields(found);
+      showToast(`โหลดรูปแบบ "${found.templateName}" เข้าสู่เครื่องมือออกแบบแล้ว`, 'info');
+    }
+
+    function newStudioTemplate() {
+      const def = appData.defaultCertTemplate || {};
+      document.getElementById('studio-editor-heading').textContent = '➕ สร้างรูปแบบเกียรติบัตรใหม่';
+      loadStudioFields({
+        templateId: '',
+        templateName: 'รูปแบบใหม่',
+        assignedSchool: 'ALL',
+        networkName: def.networkName || '',
+        eventTitle: def.eventTitle || '',
+        dateText: def.dateText || '',
+        signerName: def.signerName || '',
+        signerPosition: def.signerPosition || '',
+        textColor: '#0F172A',
+        accentColor: '#B45309',
+        bgImageUrl: '',
+        signatureImageUrl: ''
+      });
+      document.getElementById('studio-bg-file').value = '';
+      document.getElementById('studio-sig-file').value = '';
+      showToast('พร้อมสร้างรูปแบบเกียรติบัตรใหม่ กรุณาตั้งชื่อและออกแบบด้านล่างแล้วกดบันทึก', 'info');
+    }
+
+    function deleteStudioTemplate(tplId) {
+      const list = appData.certTemplates || [];
+      const found = list.find(t => t.templateId === tplId);
+      const label = found ? found.templateName : tplId;
+      showConfirmModal(`ยืนยันการลบรูปแบบเกียรติบัตร "${label}"?`, () => {
+        showLoading('🗑️ กำลังลบรูปแบบเกียรติบัตร...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) {
+              document.getElementById('studio-tpl-id').value = 'TPL-DEFAULT';
+              loadAllData();
+            }
+          })
+          .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+          .deleteCertTemplate(tplId, currentUser);
+      });
+    }
+
+    function getStudioTemplateObj() {
+      return {
+        templateId: document.getElementById('studio-tpl-id').value.trim(),
+        templateName: document.getElementById('studio-tpl-name').value.trim(),
+        assignedSchool: document.getElementById('studio-tpl-school').value,
+        networkName: document.getElementById('studio-network').value,
+        eventTitle: document.getElementById('studio-event').value,
+        dateText: document.getElementById('studio-date').value,
+        signerName: document.getElementById('studio-signer-name').value,
+        signerPosition: document.getElementById('studio-signer-pos').value,
+        textColor: document.getElementById('studio-text-color').value,
+        accentColor: document.getElementById('studio-accent-color').value,
+        bgImageUrl: document.getElementById('studio-bg-url').value,
+        signatureImageUrl: document.getElementById('studio-sig-url').value
+      };
+    }
+
+    function updateStudioPreview(notify) {
+      const previewEl = document.getElementById('studio-cert-preview');
+      if (!previewEl) return;
+      const tpl = getStudioTemplateObj();
+      const sampleRecipient = {
+        name: 'เด็กชายต้นแบบ รักกีฬา',
+        school: tpl.assignedSchool && tpl.assignedSchool !== 'ALL' ? tpl.assignedSchool : 'โรงเรียนบ้านหนองหว้า',
+        detail: 'ได้รับรางวัลชนะเลิศ (เหรียญทอง) กีฬาฟุตบอล (ป.4-6 ชาย)'
+      };
+      previewEl.innerHTML = buildCertificateHTML(tpl, sampleRecipient);
+      if (notify) showToast('อัปเดตตัวอย่างเกียรติบัตร (Live Preview) แล้ว', 'info');
+    }
+
+    function resetStudioToDefault() {
+      showConfirmModal('รีเซ็ตเทมเพลตนี้กลับเป็นต้นฉบับมาตรฐาน?', () => {
+        const def = appData.defaultCertTemplate || {
+          networkName: 'เครือข่ายพัฒนาคุณภาพการศึกษา',
+          eventTitle: 'การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569',
+          dateText: 'ให้ไว้ ณ วันที่ 16 ธันวาคม พ.ศ. 2569',
+          signerName: 'นายสมชาย ใจดี',
+          signerPosition: 'ประธานเครือข่ายพัฒนาคุณภาพการศึกษา',
+          bgImageUrl: '',
+          signatureImageUrl: '',
+          textColor: '#0F172A',
+          accentColor: '#B45309'
+        };
+        document.getElementById('studio-network').value = def.networkName;
+        document.getElementById('studio-event').value = def.eventTitle;
+        document.getElementById('studio-date').value = def.dateText;
+        document.getElementById('studio-signer-name').value = def.signerName;
+        document.getElementById('studio-signer-pos').value = def.signerPosition;
+        document.getElementById('studio-text-color').value = def.textColor;
+        document.getElementById('studio-accent-color').value = def.accentColor;
+        document.getElementById('studio-bg-url').value = '';
+        document.getElementById('studio-sig-url').value = '';
+        document.getElementById('studio-bg-file').value = '';
+        document.getElementById('studio-sig-file').value = '';
+        updateStudioPreview();
+        saveStudioTemplate();
+      });
+    }
+
+    function saveStudioTemplate() {
+      const btn = document.getElementById('btn-save-studio');
+      btn.disabled = true;
+      showLoading('💾 กำลังบันทึกรูปแบบเกียรติบัตร...');
+      const payload = getStudioTemplateObj();
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          hideLoading();
+          showToast(err.message, 'error');
+        })
+        .saveCertTemplate(payload, currentUser);
+    }
+  </script>
+</body>
+
+</html>

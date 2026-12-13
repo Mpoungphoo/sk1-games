@@ -1,0 +1,13 @@
+# Google Apps Script & Local Credentials (NEVER COMMIT)
+.clasprc.json
+.clasp.json
+DEPLOY_INFO.md
+
+# Restricted Admin Manuals (Private)
+docs/01_คู่มือผู้ดูแลระบบ*
+
+# OS & Editor
+.DS_Store
+.vscode/
+*.log
+node_modules/
