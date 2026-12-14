@@ -1,21 +1,18 @@
-# ⚡ SMART SPORTS AI (v3.6)
+# ⚡ SMART SPORTS AI (v3.8 — Mobile Field Edition)
 
-ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน (Zero-Scroll One-Page Split View) พัฒนาบน **Google Apps Script + Google Sheets + Google Drive**
+ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน พัฒนาบน **Google Apps Script + Google Sheets + Google Drive**
 
-## ✨ ฟีเจอร์หลักในเวอร์ชัน v3.6
-- **Zero-Scroll One-Page Split View (Clean Light UI):** ล็อกความสูงหน้าจอ `100vh` บนเดสก์ท็อป เลื่อนดูข้อมูลเฉพาะภายในกรอบตารางและรายการ พร้อม Sticky Header และปรับเรียงซ้อนอัตโนมัติบนมือถือ
-- **🏆 หน้าเหรียญรางวัล (ซ้าย 35% / ขวา 65%):**
-  - ฝั่งซ้าย: ตารางอันดับเหรียญรวม 9 โรงเรียน
-  - ฝั่งขวา: ปุ่มสลับ `[ 🏅 สรุปเหรียญแยกกีฬา ]` | `[ ⚖️ ทำเนียบกรรมการ ]` พร้อมตัวกรองชนิดกีฬา
-- **⚔️ หน้าแมตช์แข่ง & การส่งรายชื่อ (Unified Dashboard ซ้าย 35% / ขวา 65%):**
-  - ฝั่งซ้าย: Dashboard สถานะการลงทะเบียนเชื่อมข้อมูลจริงจาก `Sports_Quota` + `Athletes` (คลิกการ์ดกีฬาเพื่อกรองสายแข่งฝั่งขวาได้ทันที, Guest สามารถกดปุ่มดูรายชื่อโรงเรียนที่สมัครได้)
-  - ฝั่งขวา: สายการแข่งขัน ตารางคะแนนในสาย โปรแกรมแข่งขัน ผลการแข่งขัน และใบส่งตัว A4 พร้อม QR Code
-- **📝 ระบบลงทะเบียน & ตรวจรายชื่อซ้ำซ้อน:** รองรับครูผู้ฝึกสอนมากกว่า 1 คน ตรวจสอบโควต้า Min–Max และตรวจชื่อนักกีฬาซ้ำซ้อนอัตโนมัติทั้งในทีมเดียวกันและข้ามรายการ
-- **🏅 Multi-Template Certificate Studio & รายงาน A4:** ออกแบบเกียรติบัตรผูกเฉพาะโรงเรียนหรือ `ALL`, พิมพ์เกียรติบัตรทั้งหมดรวดเดียว (Batch Print A4 แนวนอน), สรุปยอดอาหาร/น้ำดื่ม/งบประมาณ และ Export CSV (UTF-8 BOM)
+## ✨ ฟีเจอร์หลักในเวอร์ชัน v3.8
+- **🌙 โหมดมืด / ☀️ โหมดสว่าง (Dark / Light Mode):** ปุ่มสลับโหมดบน Top Bar ทั้งเดสก์ท็อปและมือถือ (จำค่าใน `localStorage`) โทน Slate Dark (`#0f172a` / `#1e293b` / `#f8fafc` / `#334155`) โดยระบบพิมพ์ A4 และเกียรติบัตรบังคับพื้นขาวตัวอักษรดำตามมาตรฐานราชการเสมอ
+- **📘 ปุ่มคู่มือมุมบน & Mobile Bottom Dock:** ย้ายปุ่ม `[📘 คู่มือ]` ไปไว้บน Top Bar ข้างปุ่มเข้าสู่ระบบ และล็อก `#mobile-bottom-dock` บนมือถือด้วย CSS Grid ให้แบ่งช่องพอดีจอ 100% ไม่เลื่อนซ้าย-ขวา
+- **📥 เมนูหลักใหม่ `[ส่งออกรายงาน]`:** แยกหน้าส่งออกรายงาน (PDF A4 & Excel CSV) ออกจากหน้าเกียรติบัตร (School User ส่งออกเฉพาะโรงเรียนตนเอง / Admin ส่งออกภาพรวม 9 โรงเรียน + สรุปยอดอาหารและงบประมาณ)
+- **📱 Mobile Field UI & แชร์ผลเข้า LINE:** การ์ดสถานะลงทะเบียน 2 คอลัมน์, Top Popup กรอกข้อมูลเหนือคีย์บอร์ดมือถือ, ปุ่ม `📤 แชร์ผล` ส่งผลแข่งเข้า LINE และจัดแถวฟอร์มลงทะเบียนบนคอมให้เรียง 1 บรรทัดสวยงาม
+- **🔄 ระบบมอบสิทธิ์แก้ชื่อหน้างาน (Onsite Edit):** Admin สามารถเปิด/ปิดสิทธิ์ `Onsite_Edit_Schools` รายโรงเรียนใน `⚙️ จัดการระบบ > จัดการผู้ใช้` เพื่อให้กดปุ่ม `🔄 เปลี่ยนตัว` นักกีฬา/กรรมการหน้างานได้ทันทีแม้ระบบปิดรับสมัคร (ซิงก์เกียรติบัตรอัตโนมัติ)
+- **⚡ Auto Cache-Buster (`?v=`):** ตรวจสอบ `APP_BUILD` อัตโนมัติและรีโหลดเวอร์ชันใหม่เมื่อมีการอัปเดตระบบ
 
 ## 📁 โครงสร้างไฟล์
-- `รหัส.js` — Backend Google Apps Script (API, Auth, Sheets CRUD, Drive Upload, Bracket Draw, Scoring)
-- `Index.html` — Frontend UI & Client Logic (Zero-Scroll Split View, Modals, A4 Print, Certificate Studio)
-- `Stylesheet.html` — Clean Light UI & Responsive Split View CSS
+- `รหัส.js` — Backend Google Apps Script (API, Auth, Sheets CRUD, Drive Upload, Bracket Draw, Scoring, Onsite Edit, `APP_BUILD`)
+- `Index.html` — Frontend UI & Client Logic (Zero-Scroll Split View, Mobile Field UI, Modals, A4 Print, Certificate Studio)
+- `Stylesheet.html` — Responsive Split View CSS, Mobile Field UI & Slate Dark Mode
 - `appsscript.json` — Google Apps Script Manifest (`Asia/Bangkok`)
-- `docs/` — คู่มือการใช้งานสำหรับโรงเรียน (`02_คู่มือการใช้งานสำหรับโรงเรียน_v3.6.pdf`)
+- `docs/` — คู่มือการใช้งานสำหรับโรงเรียน (`02_คู่มือการใช้งานสำหรับโรงเรียน_v3.8.pdf`)

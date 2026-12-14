@@ -4,8 +4,9 @@
  */
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
-const APP_VERSION = 'v3.6';
-const APP_LAST_UPDATED = '13 ธ.ค. 2569';
+const APP_VERSION = 'v3.8 (Mobile Field Edition)';
+const APP_BUILD = '3.8.32';
+const APP_LAST_UPDATED = '14 ธ.ค. 2569';
 
 const DRIVE_ROOT_FOLDER = 'ระบบแข่งขันกีฬาเครือข่าย';
 const DRIVE_SUBFOLDER_RULES = '01_ระเบียบการแข่งขัน';
@@ -105,8 +106,8 @@ function getSystemSchemas_() {
           '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569! กรุณาส่งรายชื่อนักกีฬาให้ครบถ้วนภายในกำหนดเวลา',
           '',
           '',
-          'v3.6',
-          '13 ธ.ค. 2569',
+          'v3.8 (Mobile Field Edition)',
+          '14 ธ.ค. 2569',
           getDefaultChangelogText_(),
           'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk'
         ]
@@ -252,20 +253,20 @@ function syncSystemVersionConfig() {
 
   const headers = [
     'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
-    'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url'
+    'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url', 'Onsite_Edit_Schools'
   ];
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
   const versionStr = APP_VERSION;
   const lastUpdatedStr = APP_LAST_UPDATED;
   const changelogStr = getDefaultChangelogText_();
-  const manualUrl = 'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk';
+  const manualUrl = 'https://drive.google.com/file/d/1R-M5OKQMifFxp-iirnPIPHQ-HIv4yacU/view?usp=drivesdk';
 
   if (sheet.getLastRow() < 2) {
     sheet.appendRow([
       'TRUE',
       '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569!',
-      '', '', versionStr, lastUpdatedStr, changelogStr, manualUrl
+      '', '', versionStr, lastUpdatedStr, changelogStr, manualUrl, '[]'
     ]);
   } else {
     sheet.getRange(2, 5, 1, 4).setValues([[versionStr, lastUpdatedStr, changelogStr, manualUrl]]);
@@ -419,6 +420,17 @@ function verifyAuth_(auth, requireAdmin) {
  */
 function getDefaultChangelogText_() {
   return [
+    'v3.8 (Mobile Field Edition) — 14 ธ.ค. 2569',
+    '• Mobile 100dvh & Floating Bottom Dock: ล็อกความสูง 100dvh กันเมนูล่างจมขอบ iframe Google Sites พร้อมปุ่ม "🔆 เพิ่มความชัด" (High-Contrast) มุมขวาบน',
+    '• Mobile Drill-Down & Card View: หน้า ⚔️ แมตช์แข่ง, 📝 ลงทะเบียน, ⚙️ Admin ใช้การ์ดหมวดหมู่ 16px กดเข้าหน้าย่อยพร้อมปุ่ม "‹ ย้อนกลับ" มุมซ้ายบน และช่อง "🔍 ค้นหาด่วน" (Real-time Filter)',
+    '• ฟีเจอร์หน้าสนาม & Touch Form: ช่องกรอก 48px ฟอนต์ 16px, Quick Add จำค่ากีฬาเดิม, Double-Tap Guard ("⏳ กำลังบันทึก..."), ปุ่ม "📤 แชร์ผล" ให้ทุกคน และ "✅ เช็กชื่อนักกีฬา" + "📞 โทรโค้ช" เฉพาะ Admin',
+    '',
+    'v3.7 (Mobile One-Page & Touch UI) — 14 ธ.ค. 2569',
+    '• รองรับ iPhone ทุกรุ่น (375px–430px) บนหน้าจอ < 768px แบบ No Horizontal Scroll (ปลดล็อก 100vh และ Split-View เรียงแนวตั้ง 100%)',
+    '• Mobile Card View: แปลงตารางอันดับเหรียญ ตารางคะแนนสายแข่ง และทำเนียบรายชื่อ (กรรมการ/นักกีฬา/ทีม) เป็นการ์ดแนวตั้งเต็มความกว้าง อ่านจบในกรอบเดียว',
+    '• Touch-Friendly Form & Quick Add: ช่องกรอก 1 คอลัมน์เต็มจอ สูง 48px ฟอนต์ 16px ป้องกัน iOS ซูมอัตโนมัติ พร้อม inputmode="numeric" และ Quick Add คงค่ากีฬา/รุ่นอายุเดิมหลังบันทึก',
+    '• Bottom Tab Bar & Safe Area: ย้ายแถบเมนูหลักลงขอบล่างบนมือถือ (position: fixed; bottom: 0; padding-bottom: env(safe-area-inset-bottom)) กดง่ายด้วยนิ้วโป้งมือเดียว',
+    '',
     'v3.6 — 13 ธ.ค. 2569',
     '• ปรับปรุงหน้าจอเป็น Zero-Scroll One-Page Split View (โทนขาว Clean Light UI, ล็อกความสูง 100vh เลื่อนเฉพาะในกรอบตาราง)',
     '• หน้า 🏆 เหรียญรางวัล (ซ้าย 35% / ขวา 65%): อันดับเหรียญรวม 9 โรงเรียนฝั่งซ้าย และสลับดูสรุปเหรียญแยกกีฬา / ทำเนียบกรรมการฝั่งขวา',
@@ -472,30 +484,38 @@ function getDefaultChangelogText_() {
 function getSystemConfigObj_() {
   const rows = readSheetAsObjects_(SHEET_NAMES.CONFIG);
   const defChangelog = getDefaultChangelogText_();
-  const defManualUrl = 'https://drive.google.com/file/d/1xKR-SKWxKq-oveA0koZ7_J9H06mi6YtI/view?usp=drivesdk';
+  const defManualUrl = 'https://drive.google.com/file/d/1R-M5OKQMifFxp-iirnPIPHQ-HIv4yacU/view?usp=drivesdk';
   if (rows.length === 0) {
     return {
       Registration_Open: true,
       Urgent_News: '',
       Rules_PDF_Url: '',
       Map_PDF_Url: '',
-      Version: 'v3.6',
-      Last_Updated: '13 ธ.ค. 2569',
+      Version: 'v3.8 (Mobile Field Edition)',
+      Last_Updated: '14 ธ.ค. 2569',
       Changelog_Text: defChangelog,
-      Manual_PDF_Url: defManualUrl
+      Manual_PDF_Url: defManualUrl,
+      Onsite_Edit_Schools: []
     };
   }
   const c = rows[0];
   const regOpen = String(c.Registration_Open).toUpperCase() === 'TRUE' || c.Registration_Open === true;
+  let onsiteSchools = [];
+  try {
+    const rawOnsite = String(c.Onsite_Edit_Schools || '').trim();
+    if (rawOnsite.startsWith('[')) onsiteSchools = JSON.parse(rawOnsite);
+    else if (rawOnsite) onsiteSchools = rawOnsite.split(',').map(s => s.trim()).filter(Boolean);
+  } catch (e) { onsiteSchools = []; }
   return {
     Registration_Open: regOpen,
     Urgent_News: String(c.Urgent_News || ''),
     Rules_PDF_Url: String(c.Rules_PDF_Url || ''),
     Map_PDF_Url: String(c.Map_PDF_Url || ''),
-    Version: String(c.Version || 'v3.6'),
-    Last_Updated: String(c.Last_Updated || '13 ธ.ค. 2569'),
+    Version: String(c.Version || 'v3.8 (Mobile Field Edition)'),
+    Last_Updated: String(c.Last_Updated || '14 ธ.ค. 2569'),
     Changelog_Text: String(c.Changelog_Text || defChangelog),
-    Manual_PDF_Url: String(c.Manual_PDF_Url || defManualUrl)
+    Manual_PDF_Url: String(c.Manual_PDF_Url || defManualUrl),
+    Onsite_Edit_Schools: Array.isArray(onsiteSchools) ? onsiteSchools : []
   };
 }
 
@@ -675,6 +695,7 @@ function getInitialData() {
 
     return {
       success: true,
+      appBuild: APP_BUILD,
       config: config,
       quotas: quotas,
       athletes: athletes,
@@ -1117,6 +1138,155 @@ function deleteUserAccount(username, auth) {
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.USERS);
     sheet.deleteRow(found._rowIndex);
     return { success: true, message: `ลบบัญชี "${username}" เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin: สลับสิทธิ์แก้ชื่อหน้างาน (Onsite_Edit_Schools) ให้แต่ละโรงเรียน
+ */
+function toggleOnsiteEditSchool(schoolName, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    verifyAuth_(auth, true);
+    const targetSchool = String(schoolName || '').trim();
+    if (!targetSchool) throw new Error('ไม่พบชื่อโรงเรียน');
+
+    const cfgSheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
+    if (!cfgSheet) throw new Error('ไม่พบชีต System_Config');
+    if (String(cfgSheet.getRange(1, 9).getValue() || '').trim() !== 'Onsite_Edit_Schools') {
+      cfgSheet.getRange(1, 9).setValue('Onsite_Edit_Schools');
+    }
+
+    const config = getSystemConfigObj_();
+    let list = Array.isArray(config.Onsite_Edit_Schools) ? config.Onsite_Edit_Schools.slice() : [];
+    const idx = list.indexOf(targetSchool);
+    let enabled = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      enabled = false;
+    } else {
+      list.push(targetSchool);
+      enabled = true;
+    }
+
+    if (cfgSheet.getLastRow() < 2) {
+      syncSystemVersionConfig();
+    }
+    cfgSheet.getRange(2, 9).setValue(JSON.stringify(list));
+
+    return {
+      success: true,
+      enabled: enabled,
+      onsiteSchools: list,
+      message: enabled
+        ? `เปิดสิทธิ์แก้ชื่อหน้างานให้ "${targetSchool}" แล้ว`
+        : `ปิดสิทธิ์แก้ชื่อหน้างานของ "${targetSchool}" แล้ว`
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * เปลี่ยนตัวนักกีฬาหน้างาน (ใช้ได้แม้ระบบปิดรับสมัคร สำหรับ Admin หรือโรงเรียนใน Onsite_Edit_Schools)
+ */
+function onsiteReplaceAthlete(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const config = getSystemConfigObj_();
+    const allowedSchools = config.Onsite_Edit_Schools || [];
+    if (user.role !== 'Admin' && !allowedSchools.includes(user.schoolName)) {
+      throw new Error('โรงเรียนของท่านยังไม่ได้รับสิทธิ์แก้ชื่อหน้างาน');
+    }
+
+    const regId = String(payload.regId || '').trim();
+    const playerIndex = Number(payload.playerIndex);
+    const newName = String(payload.name || '').trim();
+    const newGrade = String(payload.grade || '').trim();
+    const newStudentId = String(payload.studentId || '').trim();
+
+    if (!regId || isNaN(playerIndex) || playerIndex < 0) throw new Error('ข้อมูลรายการไม่ถูกต้อง');
+    if (!newName) throw new Error('กรุณากรอกชื่อ-สกุลนักกีฬาใหม่');
+
+    const rows = readSheetAsObjects_(SHEET_NAMES.ATHLETES);
+    const target = rows.find(r => String(r.Reg_ID) === regId);
+    if (!target) throw new Error('ไม่พบข้อมูลทีมนักกีฬา');
+    if (user.role !== 'Admin' && String(target.School_Name) !== user.schoolName) {
+      throw new Error('คุณไม่มีสิทธิ์แก้ไขรายชื่อของโรงเรียนอื่น');
+    }
+
+    let players = [];
+    try { players = JSON.parse(target.Players_JSON || '[]'); } catch (e) { players = []; }
+    if (!players[playerIndex]) throw new Error('ไม่พบลำดับนักกีฬาที่ต้องการเปลี่ยนตัว');
+
+    players[playerIndex] = {
+      name: newName,
+      grade: newGrade,
+      studentId: newStudentId
+    };
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.ATHLETES);
+    sheet.getRange(target._rowIndex, 8, 1, 2).setValues([[JSON.stringify(players), players.length]]);
+
+    return {
+      success: true,
+      message: `เปลี่ยนตัวนักกีฬาเป็น "${newName}" เรียบร้อยแล้ว (ซิงก์เกียรติบัตรอัตโนมัติ)`
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * เปลี่ยนตัวกรรมการหน้างาน (ใช้ได้แม้ระบบปิดรับสมัคร สำหรับ Admin หรือโรงเรียนใน Onsite_Edit_Schools)
+ */
+function onsiteReplaceReferee(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const config = getSystemConfigObj_();
+    const allowedSchools = config.Onsite_Edit_Schools || [];
+    if (user.role !== 'Admin' && !allowedSchools.includes(user.schoolName)) {
+      throw new Error('โรงเรียนของท่านยังไม่ได้รับสิทธิ์แก้ชื่อหน้างาน');
+    }
+
+    const refId = String(payload.refId || '').trim();
+    const fullName = String(payload.fullName || '').trim();
+    const position = String(payload.position || '').trim();
+    const sport = String(payload.sport || '').trim();
+
+    if (!refId || !fullName) throw new Error('กรุณากรอกชื่อ-สกุลกรรมการใหม่');
+
+    const rows = readSheetAsObjects_(SHEET_NAMES.REFEREES);
+    const target = rows.find(r => String(r.Ref_ID) === refId);
+    if (!target) throw new Error('ไม่พบข้อมูลกรรมการ');
+    if (user.role !== 'Admin' && String(target.School_Name) !== user.schoolName) {
+      throw new Error('คุณไม่มีสิทธิ์แก้ไขรายชื่อของโรงเรียนอื่น');
+    }
+
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.REFEREES);
+    sheet.getRange(target._rowIndex, 2, 1, 3).setValues([[
+      fullName,
+      position || String(target.Position || 'กรรมการผู้ตัดสิน'),
+      sport || String(target.Sport || '')
+    ]]);
+
+    return {
+      success: true,
+      message: `เปลี่ยนตัวกรรมการเป็น "${fullName}" เรียบร้อยแล้ว (ซิงก์เกียรติบัตรอัตโนมัติ)`
+    };
   } catch (err) {
     return { success: false, message: err.message };
   } finally {
