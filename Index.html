@@ -1533,7 +1533,7 @@
     let certRecipientsList = [];
     let confirmCallback = null;
     const WEB_APP_URL = 'https:' + '\x2f\x2f' + 'script.google.com/macros/s/AKfycbw_pEAUJb3D_wqahQnLklxkf7-G1OwhrtaZ4_4-991YIvWgLSBSqlpgVYrN3oEZJXzt/exec';
-    const VERIFY_MATCH_ID = '<?!= typeof verifyMatchId !== "undefined" ? verifyMatchId : "" ?>';
+    const VERIFY_MATCH_ID = '<?= verifyMatchId ?>';
     let qrVerifyShown = false;
 
     let certLazyLoading = false;
@@ -4281,8 +4281,8 @@
       const nsSS = 'urn:schemas-microsoft-com:office:spreadsheet';
       const nsHtml = 'http:' + '\x2f\x2f' + 'www.w3.org/TR/REC-html40';
 
-      const xmlDoc = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
+      const xmlDoc = `\x3c?xml version="1.0" encoding="UTF-8"?\x3e
+\x3c?mso-application progid="Excel.Sheet"?\x3e
 <Workbook xmlns="${nsSS}" xmlns:o="${nsO}" xmlns:x="${nsX}" xmlns:ss="${nsSS}" xmlns:html="${nsHtml}">
   <Styles>
     <Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Prompt" ss:Size="11"/></Style>
