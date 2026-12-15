@@ -1,18 +1,21 @@
-# ⚡ SMART SPORTS AI (v3.8 — Mobile Field Edition)
+# ⚡ SMART SPORTS AI (v3.9 — Mobile Field & Speed Edition)
 
 ระบบบริหารจัดการแข่งขันกีฬาเครือข่ายโรงเรียน พัฒนาบน **Google Apps Script + Google Sheets + Google Drive**
 
-## ✨ ฟีเจอร์หลักในเวอร์ชัน v3.8
-- **🌙 โหมดมืด / ☀️ โหมดสว่าง (Dark / Light Mode):** ปุ่มสลับโหมดบน Top Bar ทั้งเดสก์ท็อปและมือถือ (จำค่าใน `localStorage`) โทน Slate Dark (`#0f172a` / `#1e293b` / `#f8fafc` / `#334155`) โดยระบบพิมพ์ A4 และเกียรติบัตรบังคับพื้นขาวตัวอักษรดำตามมาตรฐานราชการเสมอ
-- **📘 ปุ่มคู่มือมุมบน & Mobile Bottom Dock:** ย้ายปุ่ม `[📘 คู่มือ]` ไปไว้บน Top Bar ข้างปุ่มเข้าสู่ระบบ และล็อก `#mobile-bottom-dock` บนมือถือด้วย CSS Grid ให้แบ่งช่องพอดีจอ 100% ไม่เลื่อนซ้าย-ขวา
-- **📥 เมนูหลักใหม่ `[ส่งออกรายงาน]`:** แยกหน้าส่งออกรายงาน (PDF A4 & Excel CSV) ออกจากหน้าเกียรติบัตร (School User ส่งออกเฉพาะโรงเรียนตนเอง / Admin ส่งออกภาพรวม 9 โรงเรียน + สรุปยอดอาหารและงบประมาณ)
-- **📱 Mobile Field UI & แชร์ผลเข้า LINE:** การ์ดสถานะลงทะเบียน 2 คอลัมน์, Top Popup กรอกข้อมูลเหนือคีย์บอร์ดมือถือ, ปุ่ม `📤 แชร์ผล` ส่งผลแข่งเข้า LINE และจัดแถวฟอร์มลงทะเบียนบนคอมให้เรียง 1 บรรทัดสวยงาม
-- **🔄 ระบบมอบสิทธิ์แก้ชื่อหน้างาน (Onsite Edit):** Admin สามารถเปิด/ปิดสิทธิ์ `Onsite_Edit_Schools` รายโรงเรียนใน `⚙️ จัดการระบบ > จัดการผู้ใช้` เพื่อให้กดปุ่ม `🔄 เปลี่ยนตัว` นักกีฬา/กรรมการหน้างานได้ทันทีแม้ระบบปิดรับสมัคร (ซิงก์เกียรติบัตรอัตโนมัติ)
-- **⚡ Auto Cache-Buster (`?v=`):** ตรวจสอบ `APP_BUILD` อัตโนมัติและรีโหลดเวอร์ชันใหม่เมื่อมีการอัปเดตระบบ
+## ✨ ฟีเจอร์หลักในเวอร์ชัน v3.9
+- **⚡ โหลดไวด้วย `CacheService` + Lazy Load + Snapshot:** แคชข้อมูลหน้าแรก 60 วินาที (หั่น Chunk อัตโนมัติ) พร้อม `clearAppCache_()` ทุกจุดที่มีการบันทึก/แก้ไข/ลบ, โหลด `Cert_Template` แบบ Lazy Load และแสดงผลทันทีจาก `localStorage` Snapshot พร้อม Auto-Retry
+- **📅 แยกเมนูผู้ชมทั่วไป (Guest):** แสดง 3 ปุ่มชัดเจน `[🏆 เหรียญรางวัล]` | `[📅 ตารางแข่ง]` | `[⚔️ ผลแข่ง]` ทั้งบนคอมและมือถือ
+- **🖼️ แชร์ผลแข่งเป็นรูปภาพกราฟิก (`1080×1080 px`):** สลับธีมสีและไอคอนตามชนิดกีฬาอัตโนมัติ พร้อมปุ่ม บันทึก PNG, คัดลอกรูป (`ClipboardItem`), แชร์ผ่านแอปมือถือ, แชร์เข้า LINE และ Facebook
+- **⚖️ กรรมการผูกแมตช์ & โทรออก:** เลือกกรรมการตามชนิดกีฬาใน Modal บันทึกผล แสดงบนการ์ดแมตช์ และแสดงปุ่ม `[📞 โทร]` ในทำเนียบกรรมการเมื่อ Login
+- **📥 นำเข้ารายชื่อแบบกลุ่ม (Bulk Import):** รองรับทั้งดาวน์โหลด/อัปโหลดไฟล์แม่แบบ `.csv` (UTF-8 BOM) และ Copy & Paste ด่วนจาก Excel
+- **🏃 จัดการโควต้า & กรีฑามาตรฐาน 20 รายการ:** รองรับ `Sort_Order`, `Is_Active`, เลื่อนลำดับ `⬆️`/`⬇️`, คัดลอกรุ่น และปุ่มเพิ่มรายการกรีฑามาตรฐาน 20 รายการอัตโนมัติ
+- **📗 ส่งออก Excel ตารางรวมผลคะแนน 3 ชีต (`.xls`):** ครบทั้ง *สรุปเหรียญและคะแนนรวม (ทอง=5, เงิน=3, ทองแดง=1)*, *ตารางคะแนนแบ่งสาย* และ *ผลแข่งขันรายคู่และอันดับ*
+- **👑 ระบบบทบาทโรงเรียนเจ้าภาพ (Host Admin) & Auto-Advance:** แต่งตั้งโรงเรียนเจ้าภาพใน `Host_Admin_Schools` (ล็อกสิทธิ์บัญชี รหัสผ่าน รับสมัครหลัก เกียรติบัตรหลัก และล้างระบบไว้เฉพาะ Super Admin) และจัดสายแบ่งกลุ่ม 2–3–4 สาย ผูกรอบรองฯ/ชิงฯ + ซิงก์เหรียญอัตโนมัติ
+- **🌙 โหมดมืด / ☀️ โหมดสว่าง & ชื่ออ่านง่าย:** รองรับ Dark/Light Mode ทั้งระบบ (พิมพ์ A4 พื้นขาวเสมอ) พร้อมตัดคำนำหน้าชื่อโรงเรียน/บุคคลบน UI
 
 ## 📁 โครงสร้างไฟล์
-- `รหัส.js` — Backend Google Apps Script (API, Auth, Sheets CRUD, Drive Upload, Bracket Draw, Scoring, Onsite Edit, `APP_BUILD`)
-- `Index.html` — Frontend UI & Client Logic (Zero-Scroll Split View, Mobile Field UI, Modals, A4 Print, Certificate Studio)
+- `รหัส.js` — Backend Google Apps Script (API, Auth, Host Admin, CacheService, Group+Playoff Bracket, Bulk Import, Athletics 20, Onsite Edit)
+- `Index.html` — Frontend UI & Client Logic (Split View, Mobile Card View, 1080x1080 Share Canvas, Bulk Import, Excel 3-Sheet Export, Certificate Studio)
 - `Stylesheet.html` — Responsive Split View CSS, Mobile Field UI & Slate Dark Mode
 - `appsscript.json` — Google Apps Script Manifest (`Asia/Bangkok`)
-- `docs/` — คู่มือการใช้งานสำหรับโรงเรียน (`02_คู่มือการใช้งานสำหรับโรงเรียน_v3.8.pdf`)
+- `docs/` — คู่มือการใช้งานสำหรับโรงเรียน (`02_คู่มือการใช้งานสำหรับโรงเรียน_v3.9.pdf`)

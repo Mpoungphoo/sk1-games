@@ -739,24 +739,32 @@
       overflow-y: auto !important;
     }
     .modal-box {
-      max-height: 86dvh;
+      max-height: calc(100dvh - 28px);
       overflow-y: auto;
       width: 100%;
     }
 
-    /* Card overflow protection across all pages */
-    .card, .m-card, .match-card, .reg-dash-card, .m-drill-card {
+    /* Card & Bracket overflow protection across all pages */
+    .card, .m-card, .match-card, .reg-dash-card, .m-drill-card,
+    .table-wrapper, #group-standings-container, #matches-list-container, #brackets-pane-matches {
+      box-sizing: border-box;
+      max-width: 100%;
       min-width: 0;
+      overflow-x: hidden;
       overflow-wrap: break-word;
       word-break: break-word;
     }
 
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     .reg-dash-grid,
-    #school-catering-summary .grid-4,
-    #my-teams-container .mobile-card-list,
     #medal-standings-table .mobile-card-list,
     #group-standings-container .mobile-card-list {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    #school-catering-summary .grid-4,
+    #my-teams-container .mobile-card-list {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 8px !important;
@@ -1834,30 +1842,50 @@
     }
   }
 
-  /* Admin Sub-tabs */
+  /* Admin Sub-tabs & Clean Category Cards */
   .sub-tab-bar {
     display: flex;
     gap: 0.45rem;
     flex-wrap: wrap;
-    margin-bottom: 1.1rem;
+    margin-bottom: 1.15rem;
+    padding: 0.45rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
   }
   .sub-tab-btn {
-    background: #F1F5F9;
-    border: 1px solid #CBD5E1;
+    background: transparent;
+    border: 1px solid transparent;
     color: var(--text-body);
     font-family: 'Prompt', sans-serif;
     font-size: 0.84rem;
     font-weight: 600;
-    padding: 0.5rem 0.9rem;
+    padding: 0.48rem 0.9rem;
     border-radius: 9px;
     cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .sub-tab-btn:hover {
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--blue-primary);
   }
   .sub-tab-btn.active {
     background: var(--blue-dark);
     border-color: var(--blue-dark);
     color: #FFFFFF;
+    box-shadow: var(--shadow-sm);
   }
   .admin-subpane { display: none; }
+  .admin-subpane.active { display: block; animation: fadeInPane 0.18s ease; }
+  .admin-subpane .form-group { margin-bottom: 0.55rem; }
+  .admin-subpane .upload-zone { padding: 0.85rem 1rem; margin-bottom: 0.75rem; }
+  #match-modal .form-group { margin-bottom: 0.55rem; }
+  @keyframes fadeInPane { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  body.dark-mode .upload-zone {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+  }
   .admin-subpane.active { display: block; }
 
   .upload-zone {
@@ -1890,7 +1918,7 @@
     border-radius: 18px;
     width: 100%;
     max-width: 520px;
-    max-height: 90vh;
+    max-height: calc(100dvh - 28px);
     overflow-y: auto;
     padding: 1.4rem;
     box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
@@ -1964,12 +1992,18 @@
     overflow-y: auto;
   }
 
-  /* Certificate Preview Frame */
-  .cert-preview-scroll { width: 100%; overflow-x: auto; padding: 0.5rem 0; }
+  /* Certificate Preview Frame (Locked 297:210 A4 Landscape Ratio + Auto-Scale) */
+  .cert-preview-scroll {
+    width: 100%;
+    overflow: hidden;
+    padding: 0.25rem 0;
+    position: relative;
+  }
   .cert-canvas {
     width: 960px;
     height: 678px;
-    margin: 0 auto;
+    aspect-ratio: 297 / 210;
+    margin: 0;
     background: linear-gradient(135deg, #FFFDF7 0%, #FFFFFF 55%, #F8FAFC 100%);
     color: #0F172A;
     position: relative;
@@ -1984,6 +2018,8 @@
     padding: 42px 68px;
     background-size: cover;
     background-position: center;
+    background-repeat: no-repeat;
+    transform-origin: top left;
   }
   .cert-official-frame {
     position: absolute;
