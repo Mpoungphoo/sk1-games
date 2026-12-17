@@ -320,38 +320,30 @@
         <div id="exports-content">
           <div class="card" id="reports-export-card">
             <div class="card-header">
-              <div class="card-title" id="reports-export-title">📥 ส่งออกรายงาน (PDF A4 / Excel CSV)</div>
+              <div class="card-title" id="reports-export-title">📥 ส่งออกรายงาน (PDF / CSV / Excel)</div>
             </div>
-            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-              <button class="btn btn-success" onclick="exportCSV('athletes')">🏃 Export นักกีฬา &amp; ผู้ฝึกสอน (CSV
-                UTF-8)</button>
-              <button class="btn btn-success" onclick="exportCSV('referees')">⚖️ Export กรรมการตัดสิน (CSV
-                UTF-8)</button>
-              <button class="btn btn-success" onclick="exportCSV('matches')">⚔️ Export ผลการแข่งขัน (CSV UTF-8)</button>
-              <button class="btn btn-success" onclick="exportCSV('medals')">📊 Export เหรียญรางวัล (CSV UTF-8)</button>
-              <button class="btn btn-primary" onclick="printAthletesReportA4()">🖨️
-                พิมพ์ทะเบียนนักกีฬา/ผู้ฝึกสอน/กรรมการ (PDF A4)</button>
-              <button class="btn btn-primary" onclick="printSummaryReportA4()">🖨️ พิมพ์รายงานสรุปผล &amp; เหรียญรางวัล
-                (PDF A4)</button>
-              <button type="button" class="btn btn-success" onclick="exportSummaryScoresExcel()">📗 Excel
-                ตารางรวมผลคะแนนแยกประเภท (.xls)</button>
+            <div class="export-actions-grid">
+              <button class="btn btn-primary" onclick="printAthletesReportA4()"><span class="exp-desktop">🖨️ พิมพ์ทะเบียนนักกีฬา/ผู้ฝึกสอน/กรรมการ (PDF A4)</span><span class="exp-mobile">🖨️ ทะเบียน PDF</span></button>
+              <button class="btn btn-success" onclick="exportCSV('athletes')"><span class="exp-desktop">🏃 Export นักกีฬา &amp; ผู้ฝึกสอน (CSV UTF-8)</span><span class="exp-mobile">📄 นักกีฬา CSV</span></button>
+              <button class="btn btn-primary" onclick="printSummaryReportA4()"><span class="exp-desktop">🖨️ พิมพ์รายงานสรุปผล &amp; เหรียญรางวัล (PDF A4)</span><span class="exp-mobile">🖨️ สรุปผล PDF</span></button>
+              <button class="btn btn-success" onclick="exportCSV('referees')"><span class="exp-desktop">⚖️ Export กรรมการตัดสิน (CSV UTF-8)</span><span class="exp-mobile">📄 กรรมการ CSV</span></button>
+              <button class="btn btn-success" onclick="exportCSV('matches')"><span class="exp-desktop">⚔️ Export ผลการแข่งขัน (CSV UTF-8)</span><span class="exp-mobile">📄 ผลแข่ง CSV</span></button>
+              <button class="btn btn-success" onclick="exportCSV('medals')"><span class="exp-desktop">📊 Export เหรียญรางวัล (CSV UTF-8)</span><span class="exp-mobile">📄 เหรียญ CSV</span></button>
+              <button type="button" class="btn btn-success export-btn-highlight" onclick="exportSummaryScoresExcel()">📗 Excel ตารางรวมผลคะแนนทุกประเภท</button>
             </div>
           </div>
 
           <div class="card" id="exports-catering-card" style="display:none;">
             <div class="card-header">
-              <div class="card-title">🍱 สรุปยอดอาหารและงบประมาณ (ทั้ง 9 โรงเรียน)</div>
+              <div class="card-title">🍱 สรุปยอดอาหารและงบประมาณ (9 โรงเรียน)</div>
             </div>
             <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:0.85rem;">ส่งออกใบสรุปยอดนักกีฬา
               ครูผู้ฝึกสอน กรรมการ และงบประมาณอาหาร/น้ำดื่มรวมทั้ง 9 โรงเรียน</p>
-            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" onclick="printCateringA4()">🖨️
-                พิมพ์ใบสรุปยอดอาหารและงบประมาณ (PDF A4)</button>
-              <button type="button" class="btn btn-success" onclick="exportCateringCSV()">📥 ส่งออกยอดอาหารและงบประมาณ
-                (Excel CSV)</button>
-              <button type="button" class="btn btn-outline"
-                onclick="switchTab('admin', document.getElementById('tab-btn-admin')); switchAdminSubTab('catering', document.querySelector('#tab-admin [onclick*=catering]'));">⚙️
-                ตั้งค่าอัตราค่าอาหาร</button>
+            <div class="export-actions-grid">
+              <button type="button" class="btn btn-primary" onclick="printCateringA4()"><span class="exp-desktop">🖨️ พิมพ์ใบสรุปยอดอาหารและงบประมาณ (PDF A4)</span><span class="exp-mobile">🖨️ พิมพ์ PDF</span></button>
+              <button type="button" class="btn btn-success" onclick="exportCateringCSV()"><span class="exp-desktop">📥 ส่งออกยอดอาหารและงบประมาณ (Excel CSV)</span><span class="exp-mobile">📄 โหลด CSV</span></button>
+              <button type="button" class="btn btn-outline export-btn-highlight"
+                onclick="switchTab('admin', document.getElementById('tab-btn-admin')); switchAdminSubTab('catering', document.querySelector('#tab-admin [onclick*=catering]'));">⚙️ ตั้งค่าอัตราค่าอาหาร</button>
             </div>
           </div>
         </div>
@@ -711,7 +703,10 @@
                 <textarea id="adm-changelog" class="form-control" rows="2"></textarea>
               </div>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="saveAdminConfig()">💾 บันทึกการตั้งค่าระบบ</button>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+              <button class="btn btn-primary btn-sm" onclick="saveAdminConfig()">💾 บันทึกการตั้งค่าระบบ</button>
+              <button id="btn-backup-db" class="btn btn-outline btn-sm" onclick="runDatabaseBackup()" style="display:none;">💾 สำรองฐานข้อมูลทันที</button>
+            </div>
           </div>
 
           <!-- Admin Sub 2: PDF Document Manager -->
@@ -1533,7 +1528,42 @@
     let certRecipientsList = [];
     let confirmCallback = null;
     const WEB_APP_URL = 'https:' + '\x2f\x2f' + 'script.google.com/macros/s/AKfycbw_pEAUJb3D_wqahQnLklxkf7-G1OwhrtaZ4_4-991YIvWgLSBSqlpgVYrN3oEZJXzt/exec';
-    const VERIFY_MATCH_ID = '<?= verifyMatchId ?>';
+    const VERIFY_MATCH_ID = '<?= verifyMatchId ?>' || (new URLSearchParams(window.location.search).get('verifyMatch') || '');
+
+    if (!(window.google && window.google.script && window.google.script.run)) {
+      (function initGasBridge() {
+        const makeRunner = (onSuccess, onFailure) => new Proxy({}, {
+          get(_target, prop) {
+            if (prop === 'withSuccessHandler') return (fn) => makeRunner(fn, onFailure);
+            if (prop === 'withFailureHandler') return (fn) => makeRunner(onSuccess, fn);
+            if (prop === 'withUserObject') return () => makeRunner(onSuccess, onFailure);
+            return (...args) => {
+              fetch(WEB_APP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                redirect: 'follow',
+                body: JSON.stringify({ action: String(prop), args: args })
+              })
+                .then(res => {
+                  if (!res.ok) throw new Error('HTTP ' + res.status);
+                  return res.text();
+                })
+                .then(txt => {
+                  const data = JSON.parse(txt);
+                  if (typeof onSuccess === 'function') onSuccess(data);
+                })
+                .catch(err => {
+                  if (typeof onFailure === 'function') onFailure(err);
+                  else console.error('GAS Bridge Error:', prop, err);
+                });
+            };
+          }
+        });
+        window.google = window.google || {};
+        window.google.script = window.google.script || {};
+        window.google.script.run = makeRunner(null, null);
+      })();
+    }
     let qrVerifyShown = false;
 
     let certLazyLoading = false;
@@ -2010,6 +2040,9 @@
           if (isSuperAdmin()) {
             loadAdminUsers();
           }
+          if (currentUser) {
+            fetchAuthenticatedDetails();
+          }
           if (VERIFY_MATCH_ID && !qrVerifyShown) {
             qrVerifyShown = true;
             openQrVerifyModal(VERIFY_MATCH_ID);
@@ -2253,6 +2286,7 @@
           closeModal('login-modal');
           updateAuthUI();
           renderAllViews();
+          fetchAuthenticatedDetails();
           if (currentUser.role === 'Admin') loadAdminUsers();
           showToast(`ยินดีต้อนรับ ${currentUser.schoolName} (${currentUser.role})`, 'success');
         })
@@ -2260,16 +2294,67 @@
         .loginUser(username, password);
     }
 
+    function fetchAuthenticatedDetails(onDone) {
+      if (!currentUser) {
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success) {
+            if (Array.isArray(res.athletes)) {
+              const fullById = new Map(res.athletes.map(a => [a.regId, a]));
+              appData.athletes = (appData.athletes || []).map(a => fullById.get(a.regId) || a);
+              res.athletes.forEach(a => {
+                if (!appData.athletes.some(x => x.regId === a.regId)) appData.athletes.push(a);
+              });
+            }
+            if (Array.isArray(res.referees)) {
+              appData.referees = res.referees;
+            }
+            renderAllViews();
+          }
+          if (typeof onDone === 'function') onDone();
+        })
+        .withFailureHandler(() => {
+          if (typeof onDone === 'function') onDone();
+        })
+        .getAuthenticatedDetails(currentUser);
+    }
+
+    function runDatabaseBackup() {
+      if (!isSuperAdmin()) return showToast('เฉพาะ Super Admin เท่านั้น', 'error');
+      showConfirmModal('ต้องการสำรองฐานข้อมูล Google Sheet ทั้งฉบับลงโฟลเดอร์ 99_สำรองฐานข้อมูล_Backup ใน Google Drive ใช่หรือไม่?', () => {
+        showLoading('💾 กำลังสำรองฐานข้อมูลลง Google Drive...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            if (res && res.success) {
+              showToast(`✅ ${res.message}`, 'success');
+            } else {
+              showToast(res ? res.message : 'สำรองฐานข้อมูลไม่สำเร็จ', 'error');
+            }
+          })
+          .withFailureHandler(err => {
+            hideLoading();
+            showToast(err.message, 'error');
+          })
+          .createDatabaseBackup(currentUser);
+      });
+    }
+
     function logoutUser() {
       currentUser = null;
       sessionStorage.removeItem('smart_sports_user');
       updateAuthUI();
-      renderAllViews();
+      loadAllData(false);
       switchTab('medals', document.querySelector('[data-tab="medals"]'));
       showToast('ออกจากระบบเรียบร้อยแล้ว');
     }
 
     function updateAuthUI() {
+      const btnBackup = document.getElementById('btn-backup-db');
+      if (btnBackup) btnBackup.style.display = isSuperAdmin() ? 'inline-flex' : 'none';
       const userPill = document.getElementById('nav-user-pill');
       const btnIn = document.getElementById('btn-login-nav');
       const btnOut = document.getElementById('btn-logout-nav');
@@ -5232,13 +5317,32 @@
         clearExisting: document.getElementById('draw-clear').checked
       };
 
-      google.script.run
-        .withSuccessHandler(res => {
-          showToast(res.message, res.success ? 'success' : 'error');
-          if (res.success) loadAllData();
-        })
-        .withFailureHandler(err => showToast(err.message, 'error'))
-        .generateBracketDraw(params, currentUser);
+      const executeDraw = () => {
+        showLoading('🎲 กำลังสุ่มจับสลากจัดสายการแข่งขัน...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => {
+            hideLoading();
+            showToast(err.message, 'error');
+          })
+          .generateBracketDraw(params, currentUser);
+      };
+
+      const finishedMatches = (appData.matches || []).filter(
+        m => m.sport === sport && m.category === category && m.status === 'เสร็จสิ้น'
+      );
+      if (params.clearExisting && finishedMatches.length > 0) {
+        showConfirmModal(
+          `⚠️ รายการ ${sport} (${category}) มีผลสกอร์ที่บันทึกเสร็จสิ้นแล้ว ${finishedMatches.length} คู่! การสุ่มสายใหม่จะล้างตารางแข่งและผลสกอร์เดิมทั้งหมด ยืนยันดำเนินการต่อหรือไม่?`,
+          executeDraw
+        );
+        return;
+      }
+      executeDraw();
     }
 
     function openMatchModal(matchId) {

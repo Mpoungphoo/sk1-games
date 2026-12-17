@@ -5,7 +5,7 @@
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
 const APP_VERSION = 'v3.9 (Mobile Field & Speed Edition)';
-const APP_BUILD = '3.9.9';
+const APP_BUILD = '3.9.11';
 const APP_LAST_UPDATED = '15 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';
@@ -54,7 +54,7 @@ function clearAppCache_() {
   try {
     const cache = CacheService.getScriptCache();
     const keys = [APP_CACHE_KEY_PREFIX + 'meta', APP_CERT_CACHE_PREFIX + 'meta'];
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 30; i++) {
       keys.push(APP_CACHE_KEY_PREFIX + 'c_' + i);
       keys.push(APP_CERT_CACHE_PREFIX + 'c_' + i);
     }
@@ -79,17 +79,68 @@ const SHEET_NAMES = {
   DOCS: 'Documents_List'
 };
 
+let _ssCache = null;
+
 /**
- * เชื่อมต่อตรงกับไฟล์ Google Sheets ของระบบ
+ * เชื่อมต่อตรงกับไฟล์ Google Sheets ของระบบ (Memoized ต่อ 1 execution)
  */
 function getSpreadsheet_() {
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!_ssCache) {
+    _ssCache = SpreadsheetApp.openById(SPREADSHEET_ID);
+  }
+  return _ssCache;
 }
 
 /**
- * แสดงผลหน้าเว็บแอปพลิเคชัน
+ * Whitelist ฟังก์ชันที่อนุญาตให้เรียกผ่าน JSON API (doPost) สำหรับโหมด Dual-Mode (GitHub Pages)
+ */
+const API_WHITELIST_ = {
+  getInitialData: () => getInitialData(),
+  getAuthenticatedDetails: (auth) => getAuthenticatedDetails(auth),
+  getCertTemplatesData: () => getCertTemplatesData(),
+  loginUser: (u, p) => loginUser(u, p),
+  createDatabaseBackup: (auth) => createDatabaseBackup(auth),
+  uploadPdfDocument: (b, t, c, auth) => uploadPdfDocument(b, t, c, auth),
+  setMainPdfUrl: (t, u, auth) => setMainPdfUrl(t, u, auth),
+  deletePdfDocument: (id, auth) => deletePdfDocument(id, auth),
+  saveAthleteRegistration: (p, auth) => saveAthleteRegistration(p, auth),
+  deleteAthleteRegistration: (id, auth) => deleteAthleteRegistration(id, auth),
+  updateSystemConfig: (c, auth) => updateSystemConfig(c, auth),
+  getAdminUsers: (auth) => getAdminUsers(auth),
+  saveUserAccount: (u, auth) => saveUserAccount(u, auth),
+  deleteUserAccount: (u, auth) => deleteUserAccount(u, auth),
+  toggleOnsiteEditSchool: (s, auth) => toggleOnsiteEditSchool(s, auth),
+  toggleHostAdminSchool: (s, auth) => toggleHostAdminSchool(s, auth),
+  onsiteReplaceAthlete: (p, auth) => onsiteReplaceAthlete(p, auth),
+  onsiteReplaceReferee: (p, auth) => onsiteReplaceReferee(p, auth),
+  saveReferee: (r, auth) => saveReferee(r, auth),
+  deleteReferee: (id, auth) => deleteReferee(id, auth),
+  saveSportQuota: (q, auth) => saveSportQuota(q, auth),
+  moveSportQuotaOrder: (s, c, d, auth) => moveSportQuotaOrder(s, c, d, auth),
+  toggleSportQuotaActive: (s, c, auth) => toggleSportQuotaActive(s, c, auth),
+  deleteSportQuota: (s, c, auth) => deleteSportQuota(s, c, auth),
+  addStandardAthleticsQuotas: (auth) => addStandardAthleticsQuotas(auth),
+  bulkImportAthletes: (items, auth) => bulkImportAthletes(items, auth),
+  generateBracketDraw: (p, auth) => generateBracketDraw(p, auth),
+  updateMatchSchedule: (m, auth) => updateMatchSchedule(m, auth),
+  recordMatchScore: (s, auth) => recordMatchScore(s, auth),
+  saveMedalsResult: (m, auth) => saveMedalsResult(m, auth),
+  saveCertTemplate: (c, auth) => saveCertTemplate(c, auth),
+  deleteCertTemplate: (id, auth) => deleteCertTemplate(id, auth),
+  resetCertTemplate: (auth) => resetCertTemplate(auth),
+  resetAndInitCleanSystem: (auth) => resetAndInitCleanSystem(auth),
+  resetTestDataOnly: (auth) => resetTestDataOnly(auth)
+};
+
+/**
+ * แสดงผลหน้าเว็บแอปพลิเคชัน หรือ JSON API (เมื่อ ?api=1&action=getInitialData)
  */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.api === '1' && e.parameter.action === 'getInitialData') {
+    return ContentService
+      .createTextOutput(JSON.stringify(getInitialData()))
+      .setMimeType(ContentService.MimeType.TEXT);
+  }
   const tpl = HtmlService.createTemplateFromFile('Index');
   tpl.verifyMatchId = (e && e.parameter && e.parameter.verifyMatch) ? String(e.parameter.verifyMatch) : '';
   return tpl
@@ -97,6 +148,31 @@ function doGet(e) {
     .setTitle('⚡ SMART SPORTS AI - ระบบแข่งขันกีฬาเครือข่ายโรงเรียน')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * JSON API Router สำหรับการเรียกใช้งานจาก GitHub Pages (Dual-Mode Bridge)
+ */
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const payload = JSON.parse(raw);
+    const action = String(payload.action || '').trim();
+    const args = Array.isArray(payload.args) ? payload.args : [];
+    if (!action || action.endsWith('_') || !Object.prototype.hasOwnProperty.call(API_WHITELIST_, action)) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ success: false, message: 'Action not allowed: ' + action }))
+        .setMimeType(ContentService.MimeType.TEXT);
+    }
+    const result = API_WHITELIST_[action](...args);
+    return ContentService
+      .createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.TEXT);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ success: false, message: err.message }))
+      .setMimeType(ContentService.MimeType.TEXT);
+  }
 }
 
 /**
@@ -337,7 +413,7 @@ function syncSystemVersionConfig() {
  */
 function resetAndInitCleanSystem(auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     if (auth !== undefined) {
       verifyAuth_(auth, true);
@@ -387,7 +463,7 @@ function resetAndInitCleanSystem(auth) {
  */
 function resetTestDataOnly(auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     const ss = getSpreadsheet_();
@@ -690,11 +766,7 @@ function getInitialData() {
         players = [];
       }
       const cNames = String(a.Coach_Name || '').split('|').map(s => s.trim()).filter(Boolean);
-      const cPhones = String(a.Coach_Phone || '').split('|').map(s => s.trim());
-      const coaches = cNames.map((name, idx) => ({
-        name: name,
-        phone: cPhones[idx] || cPhones[0] || ''
-      }));
+      const coaches = cNames.map(name => ({ name: name, phone: '' }));
       return {
         regId: String(a.Reg_ID),
         timestamp: String(a.Timestamp),
@@ -702,10 +774,11 @@ function getInitialData() {
         sport: String(a.Sport),
         category: String(a.Category),
         coachName: cNames.join(', '),
-        coachPhone: cPhones.filter(Boolean).join(', '),
+        coachPhone: '',
         coaches: coaches,
-        players: players,
-        playerCount: Number(a.Player_Count) || players.length
+        players: [],
+        playerCount: Number(a.Player_Count) || players.length,
+        isPrivateMasked: true
       };
     });
 
@@ -733,7 +806,7 @@ function getInitialData() {
       position: String(r.Position),
       sport: String(r.Sport),
       schoolName: String(r.School_Name),
-      phone: String(r.Phone || r.Tel || '')
+      phone: ''
     }));
 
     const medalsRaw = readSheetAsObjects_(SHEET_NAMES.MEDALS).map(m => ({
@@ -787,6 +860,86 @@ function getInitialData() {
     };
     setChunkedCache_(APP_CACHE_KEY_PREFIX, result, APP_CACHE_TTL_SEC);
     return result;
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
+ * ดึงข้อมูลส่วนบุคคลเต็มรูปแบบ (รายชื่อนักกีฬา, เบอร์โทรผู้ฝึกสอน, เบอร์โทรกรรมการ) เฉพาะผู้ที่ล็อกอินแล้ว
+ */
+function getAuthenticatedDetails(auth) {
+  try {
+    const user = verifyAuth_(auth, false);
+    const athletes = readSheetAsObjects_(SHEET_NAMES.ATHLETES)
+      .filter(a => user.isHostAdmin || String(a.School_Name).trim() === user.schoolName)
+      .map(a => {
+        let players = [];
+        try {
+          players = JSON.parse(a.Players_JSON || '[]');
+        } catch (e) {
+          players = [];
+        }
+        const cNames = String(a.Coach_Name || '').split('|').map(s => s.trim()).filter(Boolean);
+        const cPhones = String(a.Coach_Phone || '').split('|').map(s => s.trim());
+        const coaches = cNames.map((name, idx) => ({
+          name: name,
+          phone: cPhones[idx] || cPhones[0] || ''
+        }));
+        return {
+          regId: String(a.Reg_ID),
+          timestamp: String(a.Timestamp),
+          schoolName: String(a.School_Name),
+          sport: String(a.Sport),
+          category: String(a.Category),
+          coachName: cNames.join(', '),
+          coachPhone: cPhones.filter(Boolean).join(', '),
+          coaches: coaches,
+          players: players,
+          playerCount: Number(a.Player_Count) || players.length,
+          isPrivateMasked: false
+        };
+      });
+
+    const referees = readSheetAsObjects_(SHEET_NAMES.REFEREES).map(r => ({
+      refId: String(r.Ref_ID),
+      fullName: String(r.Full_Name),
+      position: String(r.Position),
+      sport: String(r.Sport),
+      schoolName: String(r.School_Name),
+      phone: String(r.Phone || r.Tel || '')
+    }));
+
+    return {
+      success: true,
+      athletes: athletes,
+      referees: referees,
+      isHostAdmin: user.isHostAdmin,
+      schoolName: user.schoolName
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
+ * Super Admin: สำรองฐานข้อมูล Google Sheet ทั้งฉบับลงโฟลเดอร์ย่อย "99_สำรองฐานข้อมูล_Backup" (สิทธิ์ PRIVATE)
+ */
+function createDatabaseBackup(auth) {
+  try {
+    verifyAuth_(auth, true);
+    const rootFolder = getMainProjectFolder_();
+    const backupFolder = getOrCreateDriveFolder_(rootFolder, '99_สำรองฐานข้อมูล_Backup');
+    const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd_HH-mm-ss');
+    const copyName = `Backup_SmartSportsAI_${ts}`;
+    const copy = DriveApp.getFileById(SPREADSHEET_ID).makeCopy(copyName, backupFolder);
+    copy.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    return {
+      success: true,
+      message: `สำรองฐานข้อมูล "${copyName}" เรียบร้อยแล้ว`,
+      fileUrl: copy.getUrl(),
+      fileName: copy.getName()
+    };
   } catch (err) {
     return { success: false, message: err.message };
   }
@@ -865,7 +1018,7 @@ function loginUser(username, password) {
  */
 function uploadPdfDocument(base64Data, customTitle, docCategory, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
 
@@ -930,7 +1083,7 @@ function uploadPdfDocument(base64Data, customTitle, docCategory, auth) {
  */
 function setMainPdfUrl(docType, fileUrl, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const cfgSheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
@@ -954,7 +1107,7 @@ function setMainPdfUrl(docType, fileUrl, auth) {
  */
 function deletePdfDocument(docId, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const existing = readSheetAsObjects_(SHEET_NAMES.DOCS);
@@ -984,7 +1137,7 @@ function deletePdfDocument(docId, auth) {
  */
 function saveAthleteRegistration(payload, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const config = getSystemConfigObj_();
@@ -1119,7 +1272,7 @@ function saveAthleteRegistration(payload, auth) {
  */
 function deleteAthleteRegistration(regId, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const config = getSystemConfigObj_();
@@ -1157,7 +1310,7 @@ function deleteAthleteRegistration(regId, auth) {
  */
 function updateSystemConfig(configData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     const caller = verifyAuth_(auth, 'host');
     const curCfg = getSystemConfigObj_();
@@ -1220,7 +1373,7 @@ function getAdminUsers(auth) {
  */
 function saveUserAccount(userData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     const username = String(userData.username || '').trim();
@@ -1256,7 +1409,7 @@ function saveUserAccount(userData, auth) {
  */
 function deleteUserAccount(username, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     const admin = verifyAuth_(auth, true);
     if (String(username) === admin.username) {
@@ -1282,7 +1435,7 @@ function deleteUserAccount(username, auth) {
  */
 function toggleOnsiteEditSchool(schoolName, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     const targetSchool = String(schoolName || '').trim();
@@ -1332,7 +1485,7 @@ function toggleOnsiteEditSchool(schoolName, auth) {
  */
 function toggleHostAdminSchool(schoolName, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     const targetSchool = String(schoolName || '').trim();
@@ -1382,7 +1535,7 @@ function toggleHostAdminSchool(schoolName, auth) {
  */
 function onsiteReplaceAthlete(payload, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const config = getSystemConfigObj_();
@@ -1437,7 +1590,7 @@ function onsiteReplaceAthlete(payload, auth) {
  */
 function onsiteReplaceReferee(payload, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const config = getSystemConfigObj_();
@@ -1484,7 +1637,7 @@ function onsiteReplaceReferee(payload, auth) {
  */
 function saveReferee(refData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const fullName = String(refData.fullName || '').trim();
@@ -1531,7 +1684,7 @@ function saveReferee(refData, auth) {
  */
 function deleteReferee(refId, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const existing = readSheetAsObjects_(SHEET_NAMES.REFEREES);
@@ -1553,9 +1706,25 @@ function deleteReferee(refId, auth) {
 /**
  * Admin: เพิ่ม/แก้ไขรายการกีฬาและโควต้า
  */
+function cascadeRenameSportInSheet_(sheetName, sportCol, catCol, origSport, origCat, newSport, newCat) {
+  const sheet = getSpreadsheet_().getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() < 2) return;
+  const rows = readSheetAsObjects_(sheetName);
+  rows.forEach(r => {
+    const curSport = String(r.Sport || '').trim();
+    const curCat = catCol ? String(r.Category || '').trim() : '';
+    const matchSport = curSport === origSport;
+    const matchCat = !catCol || curCat === origCat;
+    if (matchSport && matchCat) {
+      if (origSport !== newSport) sheet.getRange(r._rowIndex, sportCol).setValue(newSport);
+      if (catCol && origCat !== newCat) sheet.getRange(r._rowIndex, catCol).setValue(newCat);
+    }
+  });
+}
+
 function saveSportQuota(quotaData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sport = String(quotaData.sport || '').trim();
@@ -1577,8 +1746,8 @@ function saveSportQuota(quotaData, auth) {
     }
 
     const existing = readSheetAsObjects_(SHEET_NAMES.QUOTA);
-    const origSport = String(quotaData.origSport || sport);
-    const origCat = String(quotaData.origCategory || category);
+    const origSport = String(quotaData.origSport || sport).trim();
+    const origCat = String(quotaData.origCategory || category).trim();
     const found = existing.find(q => String(q.Sport) === origSport && String(q.Category) === origCat);
     const sortOrder = (quotaData.sortOrder !== undefined && quotaData.sortOrder !== '' && Number(quotaData.sortOrder) > 0)
       ? Number(quotaData.sortOrder)
@@ -1586,6 +1755,14 @@ function saveSportQuota(quotaData, auth) {
 
     if (found) {
       sheet.getRange(found._rowIndex, 1, 1, 7).setValues([[sport, category, minP, maxP, format, sortOrder, isActiveStr]]);
+      if (origSport !== sport || origCat !== category) {
+        cascadeRenameSportInSheet_(SHEET_NAMES.ATHLETES, 4, 5, origSport, origCat, sport, category);
+        cascadeRenameSportInSheet_(SHEET_NAMES.MATCHES, 2, 3, origSport, origCat, sport, category);
+        cascadeRenameSportInSheet_(SHEET_NAMES.MEDALS, 1, 2, origSport, origCat, sport, category);
+        if (origSport !== sport) {
+          cascadeRenameSportInSheet_(SHEET_NAMES.REFEREES, 4, 0, origSport, origCat, sport, category);
+        }
+      }
       return { success: true, message: `อัปเดตโควต้า ${sport} (${category}) เรียบร้อย` };
     } else {
       sheet.appendRow([sport, category, minP, maxP, format, sortOrder, isActiveStr]);
@@ -1604,7 +1781,7 @@ function saveSportQuota(quotaData, auth) {
  */
 function moveSportQuotaOrder(sport, category, direction, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA);
@@ -1650,7 +1827,7 @@ function moveSportQuotaOrder(sport, category, direction, auth) {
  */
 function toggleSportQuotaActive(sport, category, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA);
@@ -1681,7 +1858,7 @@ function toggleSportQuotaActive(sport, category, auth) {
  */
 function deleteSportQuota(sport, category, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const existing = readSheetAsObjects_(SHEET_NAMES.QUOTA);
@@ -1702,7 +1879,7 @@ function deleteSportQuota(sport, category, auth) {
  */
 function addStandardAthleticsQuotas(auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA);
@@ -1764,7 +1941,7 @@ function addStandardAthleticsQuotas(auth) {
  */
 function bulkImportAthletes(items, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(25000);
   try {
     const user = verifyAuth_(auth, false);
     const config = getSystemConfigObj_();
@@ -1779,16 +1956,15 @@ function bulkImportAthletes(items, auth) {
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.ATHLETES);
     const existing = readSheetAsObjects_(SHEET_NAMES.ATHLETES);
     const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
-    let updatedCount = 0;
-    let addedCount = 0;
+    const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
 
-    items.forEach(item => {
+    const prepared = items.map(item => {
       const schoolName = user.isHostAdmin ? String(item.schoolName || '').trim() : user.schoolName;
       const sport = String(item.sport || '').trim();
       const category = String(item.category || '').trim();
       const coaches = Array.isArray(item.coaches) ? item.coaches.filter(c => c && String(c.name || '').trim()) : [];
       const players = Array.isArray(item.players) ? item.players.filter(p => p && String(p.name || '').trim()).map(p => ({
-        name: String(p.name || '').trim(),
+        name: normName(p.name),
         grade: String(p.grade || '').trim(),
         studentId: String(p.studentId || '').trim()
       })) : [];
@@ -1805,24 +1981,68 @@ function bulkImportAthletes(items, auth) {
         }
       }
 
-      const coachName = coaches.map(c => String(c.name || '').trim()).join(' | ') || '-';
-      const coachPhone = coaches.map(c => String(c.phone || '').trim()).join(' | ') || '-';
       const found = existing.find(r =>
         String(r.School_Name).trim() === schoolName &&
         String(r.Sport).trim() === sport &&
         String(r.Category).trim() === category
       );
 
-      if (found) {
-        sheet.getRange(found._rowIndex, 2, 1, 8).setValues([[
+      return {
+        schoolName,
+        sport,
+        category,
+        coachName: coaches.map(c => String(c.name || '').trim()).join(' | ') || '-',
+        coachPhone: coaches.map(c => String(c.phone || '').trim()).join(' | ') || '-',
+        players,
+        found
+      };
+    });
+
+    const updatingRegIds = new Set(prepared.filter(p => p.found).map(p => String(p.found.Reg_ID)));
+    const seenInBatch = new Map();
+
+    prepared.forEach(entry => {
+      const seenInTeam = new Set();
+      const entryLabel = `${entry.sport} (${entry.category}) - ${entry.schoolName}`;
+      entry.players.forEach(p => {
+        const pName = normName(p.name);
+        if (seenInTeam.has(pName)) {
+          throw new Error(`⚠️ พบรายชื่อนักกีฬา ${pName} ซ้ำกันภายในทีมเดียวกัน (${entryLabel})`);
+        }
+        seenInTeam.add(pName);
+
+        if (seenInBatch.has(pName)) {
+          throw new Error(`⚠️ พบรายชื่อนักกีฬา ${pName} ซ้ำกันในชุดข้อมูลนำเข้า (${entryLabel} กับ ${seenInBatch.get(pName)})`);
+        }
+        seenInBatch.set(pName, entryLabel);
+
+        for (let i = 0; i < existing.length; i++) {
+          const rec = existing[i];
+          if (updatingRegIds.has(String(rec.Reg_ID))) continue;
+          let recPlayers = [];
+          try { recPlayers = JSON.parse(rec.Players_JSON || '[]'); } catch (e) { recPlayers = []; }
+          const dupPlayer = recPlayers.find(rp => normName(rp.name) === pName);
+          if (dupPlayer) {
+            throw new Error(`⚠️ พบรายชื่อนักกีฬา ${pName} ลงทะเบียนไว้แล้วในรายการ ${rec.Sport} (${rec.Category}) สังกัด ${rec.School_Name}`);
+          }
+        }
+      });
+    });
+
+    let updatedCount = 0;
+    let addedCount = 0;
+
+    prepared.forEach(entry => {
+      if (entry.found) {
+        sheet.getRange(entry.found._rowIndex, 2, 1, 8).setValues([[
           nowStr,
-          schoolName,
-          sport,
-          category,
-          coachName,
-          coachPhone,
-          JSON.stringify(players),
-          players.length
+          entry.schoolName,
+          entry.sport,
+          entry.category,
+          entry.coachName,
+          entry.coachPhone,
+          JSON.stringify(entry.players),
+          entry.players.length
         ]]);
         updatedCount++;
       } else {
@@ -1830,13 +2050,13 @@ function bulkImportAthletes(items, auth) {
         sheet.appendRow([
           newRegId,
           nowStr,
-          schoolName,
-          sport,
-          category,
-          coachName,
-          coachPhone,
-          JSON.stringify(players),
-          players.length
+          entry.schoolName,
+          entry.sport,
+          entry.category,
+          entry.coachName,
+          entry.coachPhone,
+          JSON.stringify(entry.players),
+          entry.players.length
         ]);
         addedCount++;
       }
@@ -1859,7 +2079,7 @@ function bulkImportAthletes(items, auth) {
  */
 function generateBracketDraw(params, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sport = String(params.sport || '').trim();
@@ -2131,7 +2351,7 @@ function autoAdvanceGroupBrackets_(ss, sport, category) {
  */
 function updateMatchSchedule(matchData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const existing = readSheetAsObjects_(SHEET_NAMES.MATCHES);
@@ -2168,7 +2388,7 @@ function updateMatchSchedule(matchData, auth) {
  */
 function recordMatchScore(scoreData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const existing = readSheetAsObjects_(SHEET_NAMES.MATCHES);
@@ -2298,7 +2518,7 @@ function recordMatchScore(scoreData, auth) {
  */
 function saveMedalsResult(medalData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, 'host');
     const sport = String(medalData.sport || '').trim();
@@ -2332,7 +2552,7 @@ function saveMedalsResult(medalData, auth) {
  */
 function saveCertTemplate(certData, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     const ss = getSpreadsheet_();
@@ -2398,7 +2618,7 @@ function saveCertTemplate(certData, auth) {
  */
 function deleteCertTemplate(templateId, auth) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  lock.waitLock(25000);
   try {
     verifyAuth_(auth, true);
     if (String(templateId) === 'TPL-DEFAULT') {
