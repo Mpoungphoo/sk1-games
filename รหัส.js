@@ -4,9 +4,9 @@
  */
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
-const APP_VERSION = 'v3.9 (Mobile Field & Speed Edition)';
-const APP_BUILD = '3.9.12';
-const APP_LAST_UPDATED = '15 ธ.ค. 2569';
+const APP_VERSION = 'v4.0';
+const APP_BUILD = '4.0.1';
+const APP_LAST_UPDATED = '18 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';
 const APP_CACHE_TTL_SEC = 60;
@@ -99,6 +99,7 @@ const API_WHITELIST_ = {
   getAuthenticatedDetails: (auth) => getAuthenticatedDetails(auth),
   getCertTemplatesData: () => getCertTemplatesData(),
   loginUser: (u, p) => loginUser(u, p),
+  saveMasterLists: (m, auth) => saveMasterLists(m, auth),
   createDatabaseBackup: (auth) => createDatabaseBackup(auth),
   uploadPdfDocument: (b, t, c, auth) => uploadPdfDocument(b, t, c, auth),
   setMainPdfUrl: (t, u, auth) => setMainPdfUrl(t, u, auth),
@@ -229,7 +230,8 @@ function getSystemSchemas_() {
       headers: [
         'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
         'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url',
-        'Onsite_Edit_Schools', 'Host_Admin_Schools'
+        'Onsite_Edit_Schools', 'Host_Admin_Schools',
+        'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
       ],
       sample: [
         [
@@ -237,10 +239,13 @@ function getSystemSchemas_() {
           '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569! กรุณาส่งรายชื่อนักกีฬาให้ครบถ้วนภายในกำหนดเวลา',
           '',
           '',
-          'v3.9 (Mobile Field & Speed Edition)',
-          '15 ธ.ค. 2569',
+          APP_VERSION,
+          APP_LAST_UPDATED,
           getDefaultChangelogText_(),
           'https://drive.google.com/file/d/1m5Ha92ZWCkzauRTgOsCLok9v2R9XBuXM/view?usp=drivesdk',
+          '[]',
+          '[]',
+          '[]',
           '[]',
           '[]'
         ]
@@ -386,7 +391,8 @@ function syncSystemVersionConfig() {
 
   const headers = [
     'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
-    'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url', 'Onsite_Edit_Schools', 'Host_Admin_Schools'
+    'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url', 'Onsite_Edit_Schools', 'Host_Admin_Schools',
+    'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
   ];
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
@@ -399,7 +405,7 @@ function syncSystemVersionConfig() {
     sheet.appendRow([
       'TRUE',
       '📢 ยินดีต้อนรับสู่การแข่งขันกีฬาเครือข่ายโรงเรียน ประจำปีการศึกษา 2569!',
-      '', '', versionStr, lastUpdatedStr, changelogStr, manualUrl, '[]', '[]'
+      '', '', versionStr, lastUpdatedStr, changelogStr, manualUrl, '[]', '[]', '[]', '[]', '[]'
     ]);
   } else {
     sheet.getRange(2, 5, 1, 4).setValues([[versionStr, lastUpdatedStr, changelogStr, manualUrl]]);
@@ -629,6 +635,36 @@ function getDefaultChangelogText_() {
   ].join('\n');
 }
 
+function deriveDefaultMasterLists_() {
+  const quotas = readSheetAsObjects_(SHEET_NAMES.QUOTA);
+  const refs = readSheetAsObjects_(SHEET_NAMES.REFEREES);
+  const sports = Array.from(new Set(quotas.map(q => String(q.Sport || '').trim()).filter(Boolean)));
+  const cats = Array.from(new Set(quotas.map(q => String(q.Category || '').trim()).filter(Boolean)));
+  const positions = Array.from(new Set([
+    ...refs.map(r => String(r.Position || '').trim()).filter(Boolean),
+    'ผู้ตัดสิน', 'ผู้ตัดสินชี้ขาด', 'ผู้ช่วยผู้ตัดสิน', 'กรรมการจับเวลา', 'กรรมการบันทึกคะแนน'
+  ]));
+  return {
+    sports: sports.length > 0 ? sports : ['ฟุตบอล', 'วอลเลย์บอล', 'เซปักตะกร้อ', 'เปตอง', 'กรีฑา 100 เมตร'],
+    categories: cats.length > 0 ? cats : ['ป.1-3 ชาย', 'ป.1-3 หญิง', 'ป.4-6 ชาย', 'ป.4-6 หญิง', 'ป.1-6 ชาย', 'ป.1-6 หญิง', 'ผสม'],
+    refereePositions: positions
+  };
+}
+
+function parseJsonArrayField_(raw, fallbackArr) {
+  try {
+    const s = String(raw || '').trim();
+    if (s.startsWith('[')) {
+      const arr = JSON.parse(s);
+      if (Array.isArray(arr) && arr.length > 0) return arr.map(x => String(x || '').trim()).filter(Boolean);
+    } else if (s) {
+      const arr = s.split(',').map(x => x.trim()).filter(Boolean);
+      if (arr.length > 0) return arr;
+    }
+  } catch (e) { }
+  return fallbackArr;
+}
+
 /**
  * Helper: อ่าน System_Config
  */
@@ -636,18 +672,22 @@ function getSystemConfigObj_() {
   const rows = readSheetAsObjects_(SHEET_NAMES.CONFIG);
   const defChangelog = getDefaultChangelogText_();
   const defManualUrl = 'https://drive.google.com/file/d/1m5Ha92ZWCkzauRTgOsCLok9v2R9XBuXM/view?usp=drivesdk';
+  const defMasters = deriveDefaultMasterLists_();
   if (rows.length === 0) {
     return {
       Registration_Open: true,
       Urgent_News: '',
       Rules_PDF_Url: '',
       Map_PDF_Url: '',
-      Version: 'v3.9 (Mobile Field & Speed Edition)',
-      Last_Updated: '15 ธ.ค. 2569',
+      Version: APP_VERSION,
+      Last_Updated: APP_LAST_UPDATED,
       Changelog_Text: defChangelog,
       Manual_PDF_Url: defManualUrl,
       Onsite_Edit_Schools: [],
-      Host_Admin_Schools: []
+      Host_Admin_Schools: [],
+      Master_Sports: defMasters.sports,
+      Master_Categories: defMasters.categories,
+      Master_Referee_Positions: defMasters.refereePositions
     };
   }
   const c = rows[0];
@@ -669,12 +709,15 @@ function getSystemConfigObj_() {
     Urgent_News: String(c.Urgent_News || ''),
     Rules_PDF_Url: String(c.Rules_PDF_Url || ''),
     Map_PDF_Url: String(c.Map_PDF_Url || ''),
-    Version: String(c.Version || 'v3.9 (Mobile Field & Speed Edition)'),
-    Last_Updated: String(c.Last_Updated || '15 ธ.ค. 2569'),
+    Version: String(c.Version || APP_VERSION),
+    Last_Updated: String(c.Last_Updated || APP_LAST_UPDATED),
     Changelog_Text: String(c.Changelog_Text || defChangelog),
     Manual_PDF_Url: String(c.Manual_PDF_Url || defManualUrl),
     Onsite_Edit_Schools: Array.isArray(onsiteSchools) ? onsiteSchools : [],
-    Host_Admin_Schools: Array.isArray(hostSchools) ? hostSchools : []
+    Host_Admin_Schools: Array.isArray(hostSchools) ? hostSchools : [],
+    Master_Sports: parseJsonArrayField_(c.Master_Sports, defMasters.sports),
+    Master_Categories: parseJsonArrayField_(c.Master_Categories, defMasters.categories),
+    Master_Referee_Positions: parseJsonArrayField_(c.Master_Referee_Positions, defMasters.refereePositions)
   };
 }
 
@@ -750,8 +793,8 @@ function getInitialData() {
     const allQuotas = readSheetAsObjects_(SHEET_NAMES.QUOTA).map((q, idx) => ({
       sport: String(q.Sport),
       category: String(q.Category),
-      minPlayers: Number(q.Min_Players) || 1,
-      maxPlayers: Number(q.Max_Players) || 20,
+      minPlayers: (q.Min_Players === '' || q.Min_Players === undefined || q.Min_Players === null || isNaN(Number(q.Min_Players))) ? 0 : Math.max(0, Number(q.Min_Players)),
+      maxPlayers: (q.Max_Players === '' || q.Max_Players === undefined || q.Max_Players === null || isNaN(Number(q.Max_Players))) ? 0 : Math.max(0, Number(q.Max_Players)),
       format: String(q.Format || 'แพ้คัดออก'),
       sortOrder: (q.Sort_Order !== undefined && q.Sort_Order !== '') ? Number(q.Sort_Order) : (idx + 1),
       isActive: String(q.Is_Active === undefined || q.Is_Active === '' ? 'TRUE' : q.Is_Active).toUpperCase() !== 'FALSE'
@@ -1180,10 +1223,11 @@ function saveAthleteRegistration(payload, auth) {
     const quota = quotas.find(q => String(q.Sport) === sport && String(q.Category) === category);
     if (!quota) throw new Error('ไม่พบข้อมูลโควต้าของรายการกีฬานี้');
 
-    const minP = Number(quota.Min_Players) || 1;
-    const maxP = Number(quota.Max_Players) || 20;
-    if (players.length < minP || players.length > maxP) {
-      throw new Error(`จำนวนนักกีฬาต้องอยู่ระหว่าง ${minP} ถึง ${maxP} คน (ปัจจุบัน ${players.length} คน)`);
+    const minP = (quota.Min_Players === '' || quota.Min_Players === undefined || isNaN(Number(quota.Min_Players))) ? 0 : Math.max(0, Number(quota.Min_Players));
+    const maxP = (quota.Max_Players === '' || quota.Max_Players === undefined || isNaN(Number(quota.Max_Players))) ? 0 : Math.max(0, Number(quota.Max_Players));
+    if ((minP > 0 && players.length < minP) || (maxP > 0 && players.length > maxP)) {
+      const rangeText = maxP > 0 ? `${minP} ถึง ${maxP} คน` : `อย่างน้อย ${minP} คน`;
+      throw new Error(`จำนวนนักกีฬาต้องอยู่ระหว่าง ${rangeText} (ปัจจุบัน ${players.length} คน)`);
     }
 
     players.forEach((p, idx) => {
@@ -1318,7 +1362,8 @@ function updateSystemConfig(configData, auth) {
     const headers = [
       'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
       'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url',
-      'Onsite_Edit_Schools', 'Host_Admin_Schools'
+      'Onsite_Edit_Schools', 'Host_Admin_Schools',
+      'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
     ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
@@ -1334,7 +1379,10 @@ function updateSystemConfig(configData, auth) {
       String(configData.Changelog_Text || getDefaultChangelogText_()),
       String(configData.Manual_PDF_Url || ''),
       JSON.stringify(curCfg.Onsite_Edit_Schools || []),
-      JSON.stringify(curCfg.Host_Admin_Schools || [])
+      JSON.stringify(curCfg.Host_Admin_Schools || []),
+      JSON.stringify(curCfg.Master_Sports || []),
+      JSON.stringify(curCfg.Master_Categories || []),
+      JSON.stringify(curCfg.Master_Referee_Positions || [])
     ];
     if (sheet.getLastRow() < 2) {
       sheet.appendRow(rowValues);
@@ -1342,6 +1390,69 @@ function updateSystemConfig(configData, auth) {
       sheet.getRange(2, 1, 1, headers.length).setValues([rowValues]);
     }
     return { success: true, message: 'บันทึกการตั้งค่าระบบและเวอร์ชันเรียบร้อยแล้ว' };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Super Admin / Host Admin: บันทึกข้อมูลหลัก Master Lists (ชนิดกีฬา, รุ่นอายุ, ตำแหน่งกรรมการ)
+ */
+function saveMasterLists(masterData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    verifyAuth_(auth, 'host');
+    const curCfg = getSystemConfigObj_();
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
+    const headers = [
+      'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
+      'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url',
+      'Onsite_Edit_Schools', 'Host_Admin_Schools',
+      'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
+    ];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
+    const cleanArr = (arr, fallback) => {
+      if (!Array.isArray(arr)) return fallback;
+      const out = Array.from(new Set(arr.map(x => String(x || '').trim()).filter(Boolean)));
+      return out.length > 0 ? out : fallback;
+    };
+    const sports = cleanArr(masterData && masterData.sports, curCfg.Master_Sports || []);
+    const categories = cleanArr(masterData && masterData.categories, curCfg.Master_Categories || []);
+    const positions = cleanArr(masterData && masterData.refereePositions, curCfg.Master_Referee_Positions || []);
+
+    if (sheet.getLastRow() < 2) {
+      sheet.appendRow([
+        curCfg.Registration_Open ? 'TRUE' : 'FALSE',
+        curCfg.Urgent_News || '',
+        curCfg.Rules_PDF_Url || '',
+        curCfg.Map_PDF_Url || '',
+        curCfg.Version || APP_VERSION,
+        curCfg.Last_Updated || APP_LAST_UPDATED,
+        curCfg.Changelog_Text || getDefaultChangelogText_(),
+        curCfg.Manual_PDF_Url || '',
+        JSON.stringify(curCfg.Onsite_Edit_Schools || []),
+        JSON.stringify(curCfg.Host_Admin_Schools || []),
+        JSON.stringify(sports),
+        JSON.stringify(categories),
+        JSON.stringify(positions)
+      ]);
+    } else {
+      sheet.getRange(2, 11, 1, 3).setValues([[
+        JSON.stringify(sports),
+        JSON.stringify(categories),
+        JSON.stringify(positions)
+      ]]);
+    }
+    return {
+      success: true,
+      message: 'บันทึกข้อมูลหลัก (Master Lists) เรียบร้อยแล้ว',
+      masterLists: { sports, categories, refereePositions: positions }
+    };
   } catch (err) {
     return { success: false, message: err.message };
   } finally {
@@ -1729,13 +1840,15 @@ function saveSportQuota(quotaData, auth) {
     verifyAuth_(auth, 'host');
     const sport = String(quotaData.sport || '').trim();
     const category = String(quotaData.category || '').trim();
-    const minP = Number(quotaData.minPlayers) || 1;
-    const maxP = Number(quotaData.maxPlayers) || 10;
+    const rawMin = quotaData.minPlayers;
+    const rawMax = quotaData.maxPlayers;
+    const minP = (rawMin === '' || rawMin === undefined || rawMin === null || isNaN(Number(rawMin))) ? 0 : Math.max(0, Number(rawMin));
+    const maxP = (rawMax === '' || rawMax === undefined || rawMax === null || isNaN(Number(rawMax))) ? 0 : Math.max(0, Number(rawMax));
     const format = String(quotaData.format || 'แพ้คัดออก').trim();
     const isActiveStr = quotaData.isActive === false || String(quotaData.isActive).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
 
     if (!sport || !category) throw new Error('กรุณากรอกชนิดกีฬาและรุ่นอายุ');
-    if (minP > maxP) throw new Error('จำนวนนักกีฬาต่ำสุดต้องไม่มากกว่าสูงสุด');
+    if (maxP > 0 && minP > maxP) throw new Error('จำนวนนักกีฬาต่ำสุดต้องไม่มากกว่าสูงสุด');
 
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.QUOTA);
     if (String(sheet.getRange(1, 6).getValue() || '').trim() !== 'Sort_Order') {
@@ -1974,10 +2087,11 @@ function bulkImportAthletes(items, auth) {
 
       const q = quotas.find(x => String(x.Sport).trim() === sport && String(x.Category).trim() === category);
       if (q) {
-        const minP = Number(q.Min_Players) || 1;
-        const maxP = Number(q.Max_Players) || 99;
-        if (players.length < minP || players.length > maxP) {
-          throw new Error(`${sport} (${category}) ต้องมีนักกีฬา ${minP}-${maxP} คน (พบ ${players.length} คน)`);
+        const minP = (q.Min_Players === '' || q.Min_Players === undefined || isNaN(Number(q.Min_Players))) ? 0 : Math.max(0, Number(q.Min_Players));
+        const maxP = (q.Max_Players === '' || q.Max_Players === undefined || isNaN(Number(q.Max_Players))) ? 0 : Math.max(0, Number(q.Max_Players));
+        if ((minP > 0 && players.length < minP) || (maxP > 0 && players.length > maxP)) {
+          const rangeText = maxP > 0 ? `${minP}-${maxP}` : `>= ${minP}`;
+          throw new Error(`${sport} (${category}) ต้องมีนักกีฬา ${rangeText} คน (พบ ${players.length} คน)`);
         }
       }
 

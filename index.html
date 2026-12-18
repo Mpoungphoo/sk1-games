@@ -2230,7 +2230,7 @@
       <div class="brand">
         <span>⚡</span>
         <span>SMART SPORTS<span class="desktop-only-txt"> AI</span></span>
-        <span class="ai-badge">v3.9</span>
+        <span class="ai-badge">v4.0</span>
       </div>
       <div class="nav-actions">
         <button type="button" id="btn-theme-toggle" class="btn btn-outline btn-sm" onclick="toggleDarkMode()"
@@ -2440,8 +2440,11 @@
               <select id="filter-ath-school" class="form-control" style="width:210px;" onchange="renderAthletesTab()">
                 <option value="">ทุกโรงเรียน</option>
               </select>
-              <select id="filter-ath-sport" class="form-control" style="width:180px;" onchange="renderAthletesTab()">
+              <select id="filter-ath-sport" class="form-control" style="width:170px;" onchange="onAthSportFilterChange()">
                 <option value="">ทุกชนิดกีฬา</option>
+              </select>
+              <select id="filter-ath-cat" class="form-control" style="width:165px;" onchange="renderAthletesTab()">
+                <option value="">ทุกประเภท/รุ่น</option>
               </select>
             </div>
           </div>
@@ -2479,8 +2482,12 @@
                 <select id="cert-school-filter" class="form-control" onchange="populateCertRecipients()"></select>
               </div>
               <div class="form-group">
-                <label class="form-label">🏅 ประเภทกีฬา / รุ่นอายุ</label>
-                <select id="cert-sport-filter" class="form-control" onchange="populateCertRecipients()"></select>
+                <label class="form-label">🏅 ชนิดกีฬา &amp; ประเภท/รุ่น</label>
+                <input type="hidden" id="cert-sport-filter" value="">
+                <div class="grid-2" style="gap:0.45rem;">
+                  <select id="cert-sport" class="form-control"></select>
+                  <select id="cert-cat" class="form-control"></select>
+                </div>
               </div>
             </div>
 
@@ -2643,14 +2650,18 @@
                   <select id="reg-school" class="form-control" onchange="onRegSportChange()"></select>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">🏅 ชนิดกีฬา & รุ่นอายุ</label>
-                  <select id="reg-sport-cat" class="form-control" onchange="onRegSportChange()"></select>
+                  <label class="form-label">🏅 ชนิดกีฬา &amp; ประเภท/รุ่น</label>
+                  <input type="hidden" id="reg-sport-cat" value="">
+                  <div class="grid-2" style="gap:0.45rem;">
+                    <select id="reg-sport" class="form-control"></select>
+                    <select id="reg-cat" class="form-control"></select>
+                  </div>
                 </div>
               </div>
 
               <div id="reg-quota-info"
                 style="background:var(--blue-soft); border:1px solid var(--border-blue); border-radius:10px; padding:0.75rem 1rem; margin-bottom:1rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; font-size:0.88rem;">
-                <span id="reg-quota-text" style="font-weight:600; color:var(--blue-dark);">โควต้า: -</span>
+                <span id="reg-quota-text" style="font-weight:600; color:var(--blue-dark);">รายการกีฬา: -</span>
                 <span id="reg-count-text" style="font-weight:700; color:var(--blue-primary);">จำนวนปัจจุบัน: 0 คน</span>
               </div>
 
@@ -2668,7 +2679,7 @@
               <div
                 style="margin:0.75rem 0 0.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
                 <label class="form-label" style="margin:0;">👥 รายชื่อนักกีฬา (ชื่อ-สกุล | ระดับชั้น |
-                  รหัสประจำตัว)</label>
+                  เบอร์เสื้อ)</label>
                 <button type="button" class="btn btn-outline btn-sm" onclick="onAddPlayerBtnClick()">➕
                   เพิ่มนักกีฬา</button>
               </div>
@@ -2719,8 +2730,7 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label">🏷️ ตำแหน่งหน้าที่</label>
-                  <input type="text" id="school-ref-pos" class="form-control"
-                    placeholder="เช่น ผู้ตัดสิน, กรรมการเทคนิค">
+                  <select id="school-ref-pos" class="form-control"></select>
                 </div>
               </div>
               <div class="table-wrapper mobile-clean" id="school-refs-table"></div>
@@ -2827,12 +2837,21 @@
               </div>
             </div><span class="m-drill-arrow">›</span>
           </button>
-          <button type="button" class="m-drill-card" onclick="openMobileAdminPane('quotas', '🏅 โควต้ากีฬา')">
+          <button type="button" class="m-drill-card" onclick="openMobileAdminPane('quotas', '🏅 รายการกีฬา')">
             <div class="m-drill-left">
               <div class="m-drill-ico">🏅</div>
               <div>
-                <div class="m-drill-title">โควต้ากีฬา</div>
+                <div class="m-drill-title">รายการกีฬา</div>
                 <div class="m-drill-desc">กำหนดจำนวนผู้เล่นและรูปแบบการแข่งขัน</div>
+              </div>
+            </div><span class="m-drill-arrow">›</span>
+          </button>
+          <button type="button" class="m-drill-card" onclick="openMobileAdminPane('masters', '🗂️ ข้อมูลหลัก (Master Lists)')">
+            <div class="m-drill-left">
+              <div class="m-drill-ico">🗂️</div>
+              <div>
+                <div class="m-drill-title">ข้อมูลหลัก (Master Lists)</div>
+                <div class="m-drill-desc">จัดการชนิดกีฬา รุ่นอายุ ตำแหน่งกรรมการ</div>
               </div>
             </div><span class="m-drill-arrow">›</span>
           </button>
@@ -2864,7 +2883,8 @@
             <button class="sub-tab-btn" id="admin-subbtn-users" onclick="switchAdminSubTab('users', this)">🏫
               บัญชีโรงเรียน</button>
             <button class="sub-tab-btn" onclick="switchAdminSubTab('refs', this)">⚖️ กรรมการตัดสิน</button>
-            <button class="sub-tab-btn" onclick="switchAdminSubTab('quotas', this)">🏅 โควต้ากีฬา</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('quotas', this)">🏅 รายการกีฬา</button>
+            <button class="sub-tab-btn" onclick="switchAdminSubTab('masters', this)">🗂️ ข้อมูลหลัก</button>
           </div>
 
           <!-- Admin Sub 1: Config -->
@@ -3047,8 +3067,13 @@
                 Bracket & Draw)</h4>
               <div class="grid-3">
                 <div class="form-group">
-                  <label class="form-label">เลือกรายการกีฬา & รุ่น</label>
-                  <select id="draw-sport-cat" class="form-control"></select>
+                  <label class="form-label">1. เลือกชนิดกีฬา</label>
+                  <input type="hidden" id="draw-sport-cat" value="">
+                  <select id="draw-sport" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">2. เลือกประเภท/รุ่น</label>
+                  <select id="draw-cat" class="form-control"></select>
                 </div>
                 <div class="form-group">
                   <label class="form-label">รูปแบบการจัดสาย</label>
@@ -3109,11 +3134,18 @@
 
           <!-- Admin Sub 5: Medals -->
           <div id="admin-sub-medals" class="admin-subpane">
-            <div class="grid-4" style="margin-bottom:1rem;">
+            <div class="grid-2" style="margin-bottom:0.65rem;">
               <div class="form-group">
-                <label class="form-label">รายการกีฬา & รุ่น</label>
-                <select id="adm-medal-sportcat" class="form-control"></select>
+                <label class="form-label">1. เลือกชนิดกีฬา</label>
+                <input type="hidden" id="adm-medal-sportcat" value="">
+                <select id="adm-medal-sport" class="form-control"></select>
               </div>
+              <div class="form-group">
+                <label class="form-label">2. เลือกประเภท/รุ่น</label>
+                <select id="adm-medal-cat" class="form-control"></select>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-bottom:1rem;">
               <div class="form-group">
                 <label class="form-label">🥇 เหรียญทอง</label>
                 <select id="adm-medal-gold" class="form-control"></select>
@@ -3168,11 +3200,11 @@
               </div>
               <div class="form-group">
                 <label class="form-label">ตำแหน่ง</label>
-                <input type="text" id="adm-ref-pos" class="form-control" placeholder="กรรมการผู้ตัดสิน">
+                <select id="adm-ref-pos" class="form-control"></select>
               </div>
               <div class="form-group">
                 <label class="form-label">ชนิดกีฬา</label>
-                <input type="text" id="adm-ref-sport" class="form-control" placeholder="ฟุตบอล">
+                <select id="adm-ref-sport" class="form-control"></select>
               </div>
               <div class="form-group">
                 <label class="form-label">สังกัดโรงเรียน</label>
@@ -3194,11 +3226,11 @@
             <div class="grid-3">
               <div class="form-group">
                 <label class="form-label">ชนิดกีฬา</label>
-                <input type="text" id="adm-q-sport" class="form-control" placeholder="เช่น บาสเกตบอล">
+                <select id="adm-q-sport" class="form-control"></select>
               </div>
               <div class="form-group">
                 <label class="form-label">รุ่นอายุ / ประเภท</label>
-                <input type="text" id="adm-q-cat" class="form-control" placeholder="เช่น ป.4-6 ชาย">
+                <select id="adm-q-cat" class="form-control"></select>
               </div>
               <div class="form-group">
                 <label class="form-label">รูปแบบการแข่ง</label>
@@ -3211,12 +3243,12 @@
             </div>
             <div class="grid-3" style="margin-bottom:0.4rem;">
               <div class="form-group">
-                <label class="form-label">ต่ำสุด (Min คน)</label>
-                <input type="number" inputmode="numeric" id="adm-q-min" class="form-control" value="5" min="1">
+                <label class="form-label">ต่ำสุด (Min คน, 0 = ไม่จำกัด)</label>
+                <input type="number" inputmode="numeric" id="adm-q-min" class="form-control" value="5" min="0">
               </div>
               <div class="form-group">
-                <label class="form-label">สูงสุด (Max คน)</label>
-                <input type="number" inputmode="numeric" id="adm-q-max" class="form-control" value="12" min="1">
+                <label class="form-label">สูงสุด (Max คน, 0 = ไม่จำกัด)</label>
+                <input type="number" inputmode="numeric" id="adm-q-max" class="form-control" value="12" min="0">
               </div>
               <div class="form-group">
                 <label class="form-label">ลำดับแสดงผล (Sort_Order)</label>
@@ -3225,12 +3257,49 @@
               </div>
             </div>
             <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem; flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" onclick="saveAdminQuota()">💾 เพิ่ม / อัปเดตโควต้ากีฬา</button>
+              <button class="btn btn-primary btn-sm" onclick="saveAdminQuota()">💾 เพิ่ม / อัปเดตรายการกีฬา</button>
               <button type="button" class="btn btn-success btn-sm" onclick="addStandardAthletics20()">🏃
                 เพิ่มรายการกรีฑา 20 รายการ</button>
               <button class="btn btn-outline btn-sm" onclick="clearQuotaForm()">ล้างฟอร์ม</button>
             </div>
             <div class="table-wrapper" id="admin-quotas-table"></div>
+          </div>
+
+          <!-- Admin Sub 8B: Master Lists -->
+          <div id="admin-sub-masters" class="admin-subpane">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+              <div>
+                <h4 style="margin:0; color:var(--blue-dark);">🗂️ จัดการข้อมูลหลัก (Master Lists)</h4>
+                <small style="color:var(--text-muted);">ใช้เป็นตัวเลือก Dropdown ในหน้ารายการกีฬาและหน้ากรรมการตัดสิน (ป้องกันการพิมพ์ผิด)</small>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveMasterListsToServer()">💾 บันทึกข้อมูลหลักทั้งหมด</button>
+            </div>
+            <div class="grid-3">
+              <div class="card" style="padding:0.85rem; margin:0;">
+                <div style="font-weight:700; margin-bottom:0.5rem;">🏅 ชนิดกีฬา (Master_Sports)</div>
+                <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
+                  <input type="text" id="ml-add-sport" class="form-control" placeholder="เพิ่มชนิดกีฬา...">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('sports', 'ml-add-sport')">➕</button>
+                </div>
+                <div id="ml-list-sports" style="max-height:240px; overflow-y:auto;"></div>
+              </div>
+              <div class="card" style="padding:0.85rem; margin:0;">
+                <div style="font-weight:700; margin-bottom:0.5rem;">🏷️ ประเภท/รุ่น (Master_Categories)</div>
+                <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
+                  <input type="text" id="ml-add-cat" class="form-control" placeholder="เพิ่มประเภท/รุ่น...">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('categories', 'ml-add-cat')">➕</button>
+                </div>
+                <div id="ml-list-categories" style="max-height:240px; overflow-y:auto;"></div>
+              </div>
+              <div class="card" style="padding:0.85rem; margin:0;">
+                <div style="font-weight:700; margin-bottom:0.5rem;">⚖️ ตำแหน่งกรรมการ (Master_Referee_Positions)</div>
+                <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
+                  <input type="text" id="ml-add-pos" class="form-control" placeholder="เพิ่มตำแหน่ง...">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('refereePositions', 'ml-add-pos')">➕</button>
+                </div>
+                <div id="ml-list-positions" style="max-height:240px; overflow-y:auto;"></div>
+              </div>
+            </div>
           </div>
 
           <!-- Admin Sub 9: Catering & Budget Summary -->
@@ -3294,11 +3363,12 @@
       </div>
       <div class="form-group">
         <label class="form-label">ชื่อผู้ใช้ (Username)</label>
-        <input type="text" id="login-username" class="form-control" placeholder="เช่น nongwa หรือ admin">
+        <input type="text" id="login-username" class="form-control" placeholder="เช่น nongwa หรือ admin" autocomplete="off">
       </div>
       <div class="form-group">
         <label class="form-label">รหัสผ่าน (Password)</label>
         <input type="password" id="login-password" class="form-control" placeholder="กรอกรหัสผ่าน"
+          autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');"
           onkeydown="if(event.key==='Enter') submitLogin()">
       </div>
       <button class="btn btn-primary" style="width:100%; margin-top:0.5rem;"
@@ -3323,8 +3393,12 @@
           <select id="bi-school" class="form-control"></select>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">🏅 ชนิดกีฬา &amp; รุ่น (สำหรับ Copy &amp; Paste ด่วน)</label>
-          <select id="bi-sport-cat" class="form-control"></select>
+          <label class="form-label">🏅 ชนิดกีฬา &amp; ประเภท/รุ่น (Copy &amp; Paste)</label>
+          <input type="hidden" id="bi-sport-cat" value="">
+          <div class="grid-2" style="gap:0.4rem;">
+            <select id="bi-sport" class="form-control"></select>
+            <select id="bi-cat" class="form-control"></select>
+          </div>
         </div>
       </div>
 
@@ -3343,7 +3417,7 @@
           </div>
           <input type="file" id="bi-csv-file" class="form-control" accept=".csv" onchange="handleBulkCsvUpload(this)">
           <div style="font-size:0.76rem; color:var(--text-muted); margin-top:0.35rem;">คอลัมน์: ชนิดกีฬา, รุ่นอายุ,
-            บทบาท (นักกีฬา/ผู้ฝึกสอน), ชื่อ-สกุล, ชั้น/เบอร์โทร, รหัสประจำตัว</div>
+            บทบาท (นักกีฬา/ผู้ฝึกสอน), ชื่อ-สกุล, ชั้น/เบอร์โทร, เบอร์เสื้อ</div>
         </div>
 
         <div id="bi-pane-paste"
@@ -3355,7 +3429,7 @@
             <input type="tel" id="bi-paste-phone" class="form-control" placeholder="เบอร์โทรผู้ฝึกสอน">
           </div>
           <textarea id="bi-paste-text" class="form-control" rows="3"
-            placeholder="วางจาก Excel (ชื่อ-สกุล [Tab] ชั้น [Tab] รหัสประจำตัว) บรรทัดละ 1 คน"></textarea>
+            placeholder="วางจาก Excel (ชื่อ-สกุล [Tab] ชั้น [Tab] เบอร์เสื้อ) บรรทัดละ 1 คน"></textarea>
           <button type="button" class="btn btn-outline btn-sm" style="margin-top:0.4rem;"
             onclick="previewBulkPaste()">🔍 ตรวจสอบและพรีวิว</button>
         </div>
@@ -3479,8 +3553,8 @@
             <input type="text" id="onsite-ath-grade" class="form-control" placeholder="เช่น ป.6">
           </div>
           <div class="form-group">
-            <label class="form-label">รหัสประจำตัว</label>
-            <input type="text" id="onsite-ath-id" class="form-control" placeholder="รหัสประจำตัว">
+            <label class="form-label">เบอร์เสื้อ</label>
+            <input type="text" id="onsite-ath-id" class="form-control" placeholder="เบอร์เสื้อ">
           </div>
         </div>
       </div>
@@ -3748,6 +3822,25 @@
             if (prop === 'withFailureHandler') return (fn) => makeRunner(onSuccess, fn);
             if (prop === 'withUserObject') return () => makeRunner(onSuccess, onFailure);
             return (...args) => {
+              if (prop === 'getInitialData' && args.length === 0) {
+                fetch(WEB_APP_URL + '?api=1&action=getInitialData', {
+                  method: 'GET',
+                  redirect: 'follow'
+                })
+                  .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.text();
+                  })
+                  .then(txt => {
+                    const data = JSON.parse(txt);
+                    if (typeof onSuccess === 'function') onSuccess(data);
+                  })
+                  .catch(err => {
+                    if (typeof onFailure === 'function') onFailure(err);
+                    else console.error('GAS Bridge Error:', prop, err);
+                  });
+                return;
+              }
               fetch(WEB_APP_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4134,9 +4227,16 @@
     }
 
     function openLoginModal() {
+      const uEl = document.getElementById('login-username');
+      const pEl = document.getElementById('login-password');
+      if (uEl) uEl.value = '';
+      if (pEl) {
+        pEl.value = '';
+        pEl.setAttribute('readonly', 'readonly');
+      }
       document.getElementById('login-modal').classList.add('open');
       syncMobileDockVisibility();
-      document.getElementById('login-username').focus();
+      if (uEl) uEl.focus();
     }
 
     function closeModal(id) {
@@ -4205,15 +4305,13 @@
             try {
               const prevBuild = localStorage.getItem('sk1_app_build');
               const reloadedBuild = sessionStorage.getItem('sk1_reloaded_build');
-              if (prevBuild !== res.appBuild) {
-                localStorage.setItem('sk1_app_build', res.appBuild);
-                if (reloadedBuild !== res.appBuild) {
-                  sessionStorage.setItem('sk1_reloaded_build', res.appBuild);
-                  const url = new URL(window.location.href);
-                  url.searchParams.set('v', res.appBuild);
-                  window.location.replace(url.toString());
-                  return;
-                }
+              localStorage.setItem('sk1_app_build', res.appBuild);
+              if (prevBuild && prevBuild !== res.appBuild && reloadedBuild !== res.appBuild) {
+                sessionStorage.setItem('sk1_reloaded_build', res.appBuild);
+                const url = new URL(window.location.href);
+                url.searchParams.set('v', res.appBuild);
+                window.location.replace(url.toString());
+                return;
               }
             } catch (e) { }
           }
@@ -4349,7 +4447,7 @@
           return `<div class="reg-dash-card ${cardCls} ${isActive}" data-sport="${escapeHtml(q.sport)}" data-cat="${escapeHtml(q.category)}" onclick="${clickHandler}">
             <div style="min-width:0;">
               <div class="reg-dash-sport">${escapeHtml(q.sport)}</div>
-              <div class="reg-dash-cat">${escapeHtml(q.category)} • โควต้า ${q.minPlayers}-${q.maxPlayers} คน</div>
+              <div class="reg-dash-cat">${escapeHtml(q.category)} • ${formatQuotaRangeText(q.minPlayers, q.maxPlayers)}</div>
             </div>
             ${badge}
           </div>`;
@@ -4363,7 +4461,7 @@
           return `<div class="reg-dash-card ${isActive}" data-sport="${escapeHtml(q.sport)}" data-cat="${escapeHtml(q.category)}" onclick="selectSportFromRegCard(${idx})">
             <div style="min-width:0;">
               <div class="reg-dash-sport">${escapeHtml(q.sport)}</div>
-              <div class="reg-dash-cat">${escapeHtml(q.category)} • โควต้า ${q.minPlayers}-${q.maxPlayers} คน</div>
+              <div class="reg-dash-cat">${escapeHtml(q.category)} • ${formatQuotaRangeText(q.minPlayers, q.maxPlayers)}</div>
             </div>
             <button type="button" class="reg-school-btn" onclick="event.stopPropagation(); openSportSchoolsModal(${idx})" title="คลิกเพื่อดูรายชื่อโรงเรียนที่ลงทะเบียน">🏫 ${regs.length} รร.</button>
           </div>`;
@@ -4441,6 +4539,164 @@
       document.getElementById('sport-schools-modal').classList.add('open');
     }
 
+    function bindSportCategoryCascade(sportSelId, catSelId, hiddenComboId, opts = {}) {
+      const sportEl = document.getElementById(sportSelId);
+      const catEl = document.getElementById(catSelId);
+      const comboEl = hiddenComboId ? document.getElementById(hiddenComboId) : null;
+      if (!sportEl || !catEl) return;
+
+      const quotas = (appData && Array.isArray(appData.quotas)) ? appData.quotas : [];
+      const sports = Array.from(new Set(quotas.map(q => q.sport)));
+      const prevSport = sportEl.value;
+      const prevCat = catEl.value;
+
+      const includeAll = !!opts.includeAll;
+      sportEl.innerHTML = (includeAll ? '<option value="">ทุกชนิดกีฬา</option>' : '') +
+        sports.map(sp => `<option value="${escapeHtml(sp)}">${escapeHtml(sp)}</option>`).join('');
+
+      if (prevSport && ((prevSport === '' && includeAll) || sports.includes(prevSport))) {
+        sportEl.value = prevSport;
+      } else if (!includeAll && sports.length > 0) {
+        sportEl.value = sports[0];
+      }
+
+      const refreshCats = (keepPrevCat) => {
+        const selSport = sportEl.value;
+        const cats = selSport
+          ? Array.from(new Set(quotas.filter(q => q.sport === selSport).map(q => q.category)))
+          : Array.from(new Set(quotas.map(q => q.category)));
+        const curCat = keepPrevCat ? prevCat : catEl.value;
+        catEl.innerHTML = (includeAll ? '<option value="">ทุกประเภท/รุ่น</option>' : '') +
+          cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (curCat && ((curCat === '' && includeAll) || cats.includes(curCat))) {
+          catEl.value = curCat;
+        } else if (!includeAll && cats.length > 0) {
+          catEl.value = cats[0];
+        }
+        if (comboEl) {
+          comboEl.value = (sportEl.value && catEl.value) ? `${sportEl.value}|||${catEl.value}` : '';
+        }
+      };
+
+      refreshCats(true);
+      sportEl.onchange = () => {
+        refreshCats(false);
+        if (typeof opts.onChange === 'function') opts.onChange();
+      };
+      catEl.onchange = () => {
+        if (comboEl) {
+          comboEl.value = (sportEl.value && catEl.value) ? `${sportEl.value}|||${catEl.value}` : '';
+        }
+        if (typeof opts.onChange === 'function') opts.onChange();
+      };
+    }
+
+    function getMasterLists() {
+      const cfg = (appData && appData.config) ? appData.config : {};
+      const quotas = (appData && Array.isArray(appData.quotas)) ? appData.quotas : [];
+      const refs = (appData && Array.isArray(appData.referees)) ? appData.referees : [];
+      const sports = (Array.isArray(cfg.Master_Sports) && cfg.Master_Sports.length > 0)
+        ? cfg.Master_Sports.slice()
+        : Array.from(new Set(quotas.map(q => q.sport).filter(Boolean)));
+      const categories = (Array.isArray(cfg.Master_Categories) && cfg.Master_Categories.length > 0)
+        ? cfg.Master_Categories.slice()
+        : Array.from(new Set(quotas.map(q => q.category).filter(Boolean)));
+      const refereePositions = (Array.isArray(cfg.Master_Referee_Positions) && cfg.Master_Referee_Positions.length > 0)
+        ? cfg.Master_Referee_Positions.slice()
+        : Array.from(new Set([...refs.map(r => r.position).filter(Boolean), 'ผู้ตัดสิน', 'ผู้ตัดสินชี้ขาด', 'ผู้ช่วยผู้ตัดสิน']));
+      return { sports, categories, refereePositions };
+    }
+
+    function populateMasterSelects() {
+      const ml = getMasterLists();
+      const fill = (id, items) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        if (prev && items.includes(prev)) el.value = prev;
+      };
+      fill('adm-q-sport', ml.sports);
+      fill('adm-q-cat', ml.categories);
+      fill('adm-ref-sport', ml.sports);
+      fill('adm-ref-pos', ml.refereePositions);
+      fill('school-ref-pos', ml.refereePositions);
+    }
+
+    let draftMasterLists = null;
+
+    function renderMasterListsPanel() {
+      if (!draftMasterLists) draftMasterLists = getMasterLists();
+      const renderBox = (key, elId) => {
+        const box = document.getElementById(elId);
+        if (!box) return;
+        const arr = draftMasterLists[key] || [];
+        if (arr.length === 0) {
+          box.innerHTML = '<div style="color:var(--text-muted); font-size:0.84rem; padding:0.5rem;">ยังไม่มีรายการ</div>';
+          return;
+        }
+        box.innerHTML = arr.map((item, idx) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-light); font-size:0.86rem;">
+            <span>${escapeHtml(item)}</span>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:0.15rem 0.45rem;" onclick="removeMasterListItem('${key}', ${idx})">🗑️</button>
+          </div>
+        `).join('');
+      };
+      renderBox('sports', 'ml-list-sports');
+      renderBox('categories', 'ml-list-categories');
+      renderBox('refereePositions', 'ml-list-positions');
+    }
+
+    function addMasterListItem(key, inputId) {
+      const inp = document.getElementById(inputId);
+      const val = (inp?.value || '').trim();
+      if (!val) return showToast('กรุณากรอกข้อมูลที่ต้องการเพิ่ม', 'error');
+      if (!draftMasterLists) draftMasterLists = getMasterLists();
+      if (!draftMasterLists[key].includes(val)) {
+        draftMasterLists[key].push(val);
+      }
+      inp.value = '';
+      renderMasterListsPanel();
+    }
+
+    function removeMasterListItem(key, idx) {
+      if (!draftMasterLists) draftMasterLists = getMasterLists();
+      draftMasterLists[key].splice(idx, 1);
+      renderMasterListsPanel();
+    }
+
+    function saveMasterListsToServer() {
+      if (!draftMasterLists) draftMasterLists = getMasterLists();
+      showLoading('💾 กำลังบันทึกข้อมูลหลัก...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success && res.masterLists) {
+            appData.config.Master_Sports = res.masterLists.sports;
+            appData.config.Master_Categories = res.masterLists.categories;
+            appData.config.Master_Referee_Positions = res.masterLists.refereePositions;
+            draftMasterLists = null;
+            populateMasterSelects();
+            renderMasterListsPanel();
+          }
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .saveMasterLists(draftMasterLists, currentUser);
+    }
+
+    function onAdminMedalSportCatChange() {
+      const val = document.getElementById('adm-medal-sportcat')?.value || '';
+      const [sport, category] = val.split('|||');
+      const existing = (appData.medals || []).find(m => m.sport === sport && m.category === category);
+      const g = document.getElementById('adm-medal-gold');
+      const s = document.getElementById('adm-medal-silver');
+      const b = document.getElementById('adm-medal-bronze');
+      if (g) g.value = existing ? (existing.gold || '') : '';
+      if (s) s.value = existing ? (existing.silver || '') : '';
+      if (b) b.value = existing ? (existing.bronze || '') : '';
+    }
+
     function populateFilters() {
       const quotaSports = (appData.quotas || []).map(q => q.sport).filter(Boolean);
       const matchSports = (appData.matches || []).map(m => m.sport).filter(Boolean);
@@ -4460,6 +4716,20 @@
       fillSelect('filter-ref-sport', sports, 'ทุกชนิดกีฬา');
       fillSelect('filter-ath-school', appData.schools || [], 'ทุกโรงเรียน', formatShortSchoolName);
       onBracketSportFilterChange(true);
+      onAthSportFilterChange(true);
+    }
+
+    function onAthSportFilterChange(keepCat) {
+      const sportSel = document.getElementById('filter-ath-sport');
+      const catSel = document.getElementById('filter-ath-cat');
+      if (!sportSel || !catSel) return;
+      const sport = sportSel.value;
+      const cats = Array.from(new Set((appData.quotas || []).filter(q => !sport || q.sport === sport).map(q => q.category).filter(Boolean)));
+      const prev = catSel.value;
+      catSel.innerHTML = '<option value="">ทุกประเภท/รุ่น</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (keepCat && cats.includes(prev)) catSel.value = prev;
+      renderAthletesTab();
     }
 
     function onBracketSportFilterChange(keepCat) {
@@ -4553,9 +4823,25 @@
       });
     }
 
+    function formatQuotaRangeText(minP, maxP) {
+      const min = Number(minP) || 0;
+      const max = Number(maxP) || 0;
+      if (min === 0 && max === 0) return 'ไม่จำกัด/รอกำหนด';
+      if (max === 0) return `อย่างน้อย ${min} คน`;
+      if (min === 0) return `สูงสุด ${max} คน`;
+      return `${min}-${max} คน`;
+    }
+
     function logoutUser() {
       currentUser = null;
       sessionStorage.removeItem('smart_sports_user');
+      const uEl = document.getElementById('login-username');
+      const pEl = document.getElementById('login-password');
+      if (uEl) uEl.value = '';
+      if (pEl) {
+        pEl.value = '';
+        pEl.setAttribute('readonly', 'readonly');
+      }
       updateAuthUI();
       loadAllData(false);
       switchTab('medals', document.querySelector('[data-tab="medals"]'));
@@ -5446,10 +5732,12 @@
       }
 
       const sport = document.getElementById('filter-ath-sport').value;
+      const cat = document.getElementById('filter-ath-cat')?.value || '';
       const qSearch = (document.getElementById('filter-ath-search')?.value || '').trim().toLowerCase();
       const list = appData.athletes.filter(a => {
         if (schoolFilter && a.schoolName !== schoolFilter) return false;
         if (sport && a.sport !== sport) return false;
+        if (cat && a.category !== cat) return false;
         if (!qSearch) return true;
         const hay = [
           a.schoolName, a.sport, a.category, a.coachName,
@@ -5533,15 +5821,23 @@
         schoolSel.disabled = true;
       }
 
-      const scSel = document.getElementById('reg-sport-cat');
+      bindSportCategoryCascade('reg-sport', 'reg-cat', 'reg-sport-cat', { onChange: onRegSportChange });
       let savedSC = '';
       try { savedSC = localStorage.getItem('sk1_last_reg_sport') || ''; } catch (e) { }
-      const prevSC = scSel.value || savedSC;
-      scSel.innerHTML = appData.quotas.map(q => {
-        const val = `${q.sport}|||${q.category}`;
-        return `<option value="${escapeHtml(val)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`;
-      }).join('');
-      if (prevSC && Array.from(scSel.options).some(o => o.value === prevSC)) scSel.value = prevSC;
+      if (savedSC && savedSC.includes('|||')) {
+        const [sp, ct] = savedSC.split('|||');
+        const spEl = document.getElementById('reg-sport');
+        if (spEl && Array.from(spEl.options).some(o => o.value === sp)) {
+          spEl.value = sp;
+          bindSportCategoryCascade('reg-sport', 'reg-cat', 'reg-sport-cat', { onChange: onRegSportChange });
+          const ctEl = document.getElementById('reg-cat');
+          if (ctEl && Array.from(ctEl.options).some(o => o.value === ct)) {
+            ctEl.value = ct;
+            document.getElementById('reg-sport-cat').value = savedSC;
+          }
+        }
+      }
+      populateMasterSelects();
 
       onRegSportChange();
       renderMyTeamsList();
@@ -5704,7 +6000,7 @@
       const q = getSelectedQuota();
       if (!q) return;
       document.getElementById('reg-quota-text').textContent =
-        `โควต้า: ${q.minPlayers} - ${q.maxPlayers} คน | รูปแบบ: ${q.format}`;
+        `จำนวนผู้เล่น: ${formatQuotaRangeText(q.minPlayers, q.maxPlayers)} | รูปแบบ: ${q.format}`;
       updateMobileRegStickyTitle();
       loadExistingTeamToForm();
       updatePlayerCountUI();
@@ -5832,7 +6128,7 @@
           <div class="grid-2">
             <div class="form-group"><label class="form-label">ระดับชั้น</label>
               <input type="text" id="m-pm-grade" class="form-control" value="${escapeHtml(grade)}" placeholder="เช่น ป.6"></div>
-            <div class="form-group"><label class="form-label">รหัสประจำตัว</label>
+            <div class="form-group"><label class="form-label">เบอร์เสื้อ</label>
               <input type="text" inputmode="numeric" id="m-pm-id" class="form-control" value="${escapeHtml(sid)}" placeholder="รหัสนักเรียน"></div>
           </div>`;
       } else if (mode === 'referee') {
@@ -5938,9 +6234,11 @@
         closeModal('m-reg-person-modal');
         return showToast('เพิ่มนักกีฬาในรายการแล้ว กรุณาเพิ่มครูผู้ฝึกสอนอย่างน้อย 1 คนก่อนบันทึกเข้าระบบ', 'info');
       }
-      if (players.length < q.minPlayers || players.length > q.maxPlayers) {
+      const minP = Number(q.minPlayers) || 0;
+      const maxP = Number(q.maxPlayers) || 0;
+      if ((minP > 0 && players.length < minP) || (maxP > 0 && players.length > maxP)) {
         closeModal('m-reg-person-modal');
-        return showToast(`บันทึกชั่วคราวในหน้าจอแล้ว (${players.length}/${q.minPlayers}-${q.maxPlayers} คน) เมื่อครบโควต้าจะบันทึกลงฐานข้อมูลได้`, 'info');
+        return showToast(`บันทึกชั่วคราวในหน้าจอแล้ว (${players.length} คน • กำหนด ${formatQuotaRangeText(minP, maxP)}) เมื่อครบตามกำหนดจะบันทึกลงฐานข้อมูลได้`, 'info');
       }
 
       setBtnLoading(btn, true, '⏳ กำลังบันทึก...');
@@ -6017,7 +6315,7 @@
       <input type="text" class="form-control p-name" placeholder="ชื่อ-สกุล นักกีฬา" value="${escapeHtml(player.name)}" ${ro}>
       <div class="p-sub-pair">
         <input type="text" class="form-control p-grade" placeholder="ชั้น (เช่น ป.6)" value="${escapeHtml(player.grade)}" ${ro}>
-        <input type="text" inputmode="numeric" class="form-control p-id" placeholder="รหัสประจำตัว" value="${escapeHtml(player.studentId)}" ${ro}>
+        <input type="text" inputmode="numeric" class="form-control p-id" placeholder="เบอร์เสื้อ" value="${escapeHtml(player.studentId)}" ${ro}>
       </div>
       <div class="m-row-actions">
         <button type="button" class="btn btn-primary btn-sm mobile-only-btn" onclick="submitRegistration()">💾 บันทึก</button>
@@ -6062,9 +6360,11 @@
         el.textContent = `จำนวนปัจจุบัน: ${count} คน`;
         return;
       }
-      const valid = count >= q.minPlayers && count <= q.maxPlayers;
+      const minP = Number(q.minPlayers) || 0;
+      const maxP = Number(q.maxPlayers) || 0;
+      const valid = (minP === 0 || count >= minP) && (maxP === 0 || count <= maxP);
       el.style.color = valid ? 'var(--green)' : 'var(--rose)';
-      el.textContent = `จำนวนปัจจุบัน: ${count} / ${q.minPlayers}-${q.maxPlayers} คน ${valid ? '✅' : '⚠️'}`;
+      el.textContent = `จำนวนปัจจุบัน: ${count} คน (${formatQuotaRangeText(minP, maxP)}) ${valid ? '✅' : '⚠️'}`;
     }
 
     function submitRegistration() {
@@ -6088,8 +6388,10 @@
         studentId: r.querySelector('.p-id').value.trim()
       }));
 
-      if (players.length < q.minPlayers || players.length > q.maxPlayers) {
-        return showToast(`จำนวนนักกีฬาต้องอยู่ระหว่าง ${q.minPlayers} - ${q.maxPlayers} คน`, 'error');
+      const minP = Number(q.minPlayers) || 0;
+      const maxP = Number(q.maxPlayers) || 0;
+      if ((minP > 0 && players.length < minP) || (maxP > 0 && players.length > maxP)) {
+        return showToast(`จำนวนนักกีฬาต้องอยู่ในเกณฑ์: ${formatQuotaRangeText(minP, maxP)}`, 'error');
       }
 
       // ตรวจสอบชื่อนักกีฬาซ้ำซ้อนฝั่งหน้าเว็บทันที
@@ -6155,6 +6457,13 @@
       document.getElementById('reg-edit-id').value = team.regId;
       document.getElementById('reg-form-title').textContent = '✏️ แก้ไขข้อมูลทีม: ' + team.sport;
       document.getElementById('reg-school').value = team.schoolName;
+      const regSp = document.getElementById('reg-sport');
+      if (regSp) {
+        regSp.value = team.sport;
+        bindSportCategoryCascade('reg-sport', 'reg-cat', 'reg-sport-cat', { onChange: onRegSportChange });
+      }
+      const regCat = document.getElementById('reg-cat');
+      if (regCat) regCat.value = team.category;
       document.getElementById('reg-sport-cat').value = `${team.sport}|||${team.category}`;
 
       const cList = document.getElementById('reg-coaches-list');
@@ -6282,7 +6591,7 @@
           </div>
           <table class="print-table">
             <thead>
-              <tr><th>ที่</th><th>ชื่อ-สกุล นักกีฬา</th><th>ชั้น</th><th>รหัสประจำตัว</th><th>เบอร์เสื้อ/ตรวจ</th></tr>
+              <tr><th>ที่</th><th>ชื่อ-สกุล นักกีฬา</th><th>ชั้น</th><th>เบอร์เสื้อ</th><th>ตรวจ</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -6388,7 +6697,7 @@
         });
       } else if (type === 'athletes') {
         filename = isSchool ? `athletes_${mySchool}.csv` : 'athletes_list.csv';
-        csv = 'Reg_ID,โรงเรียน,กีฬา,รุ่นอายุ,ครูผู้ฝึกสอน,เบอร์โทร,ชื่อนักกีฬา,ระดับชั้น,รหัสประจำตัว\n';
+        csv = 'Reg_ID,โรงเรียน,กีฬา,รุ่นอายุ,ครูผู้ฝึกสอน,เบอร์โทร,ชื่อนักกีฬา,ระดับชั้น,เบอร์เสื้อ\n';
         const rows = isSchool
           ? appData.athletes.filter(a => a.schoolName === mySchool)
           : appData.athletes;
@@ -6772,11 +7081,10 @@
         if (prev) schoolSel.value = prev;
       }
 
-      const sportSel = document.getElementById('cert-sport-filter');
-      const prevSport = sportSel.value;
-      sportSel.innerHTML = `<option value="">แสดงทั้งหมด (ทุกกีฬาและรุ่นอายุ)</option>` +
-        appData.quotas.map(q => `<option value="${escapeHtml(q.sport)}|||${escapeHtml(q.category)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`).join('');
-      if (prevSport) sportSel.value = prevSport;
+      bindSportCategoryCascade('cert-sport', 'cert-cat', 'cert-sport-filter', {
+        includeAll: true,
+        onChange: populateCertRecipients
+      });
 
       populateCertRecipients();
     }
@@ -7065,28 +7373,32 @@
 
     // SUPER ADMIN PANELS
     function renderAdminPanels() {
-      if (!currentUser || currentUser.role !== 'Admin') return;
+      if (!isAdminOrHost()) return;
+
+      draftMasterLists = null;
+      populateMasterSelects();
+      renderMasterListsPanel();
 
       document.getElementById('adm-reg-open').value = appData.config.Registration_Open ? 'TRUE' : 'FALSE';
       document.getElementById('adm-rules-url').value = appData.config.Rules_PDF_Url || '';
       document.getElementById('adm-map-url').value = appData.config.Map_PDF_Url || '';
       document.getElementById('adm-manual-url').value = appData.config.Manual_PDF_Url || '';
-      document.getElementById('adm-version').value = appData.config.Version || 'v3.0 (School Revision Edition)';
+      document.getElementById('adm-version').value = appData.config.Version || 'v4.0';
       document.getElementById('adm-last-updated').value = appData.config.Last_Updated || '';
       document.getElementById('adm-urgent-news').value = appData.config.Urgent_News || '';
       document.getElementById('adm-changelog').value = appData.config.Changelog_Text || '';
 
-      const scOpts = appData.quotas.map(q =>
-        `<option value="${escapeHtml(q.sport)}|||${escapeHtml(q.category)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)})</option>`
-      ).join('');
-      document.getElementById('draw-sport-cat').innerHTML = scOpts;
-      document.getElementById('adm-medal-sportcat').innerHTML = scOpts;
+      bindSportCategoryCascade('draw-sport', 'draw-cat', 'draw-sport-cat');
 
       const schoolOpts = '<option value="">-- เลือกโรงเรียน --</option>' +
         appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(formatShortSchoolName(s))}</option>`).join('');
       document.getElementById('adm-medal-gold').innerHTML = schoolOpts;
       document.getElementById('adm-medal-silver').innerHTML = schoolOpts;
       document.getElementById('adm-medal-bronze').innerHTML = schoolOpts;
+      bindSportCategoryCascade('adm-medal-sport', 'adm-medal-cat', 'adm-medal-sportcat', {
+        onChange: onAdminMedalSportCatChange
+      });
+      onAdminMedalSportCatChange();
 
       let mHtml = `<table class="desktop-only-table"><thead><tr>
       <th>รหัส</th><th>รายการ / รอบ</th><th>คู่แข่งขัน</th><th>วัน/เวลา & สนาม</th><th>ผล/สถานะ</th><th>จัดการ</th>
@@ -7166,7 +7478,7 @@
         <td class="text-center"><span class="badge badge-cyan">${q.sortOrder || (idx + 1)}</span></td>
         <td style="font-weight:600;">${escapeHtml(q.sport)}</td>
         <td>${escapeHtml(q.category)}</td>
-        <td>${q.minPlayers} - ${q.maxPlayers} คน</td>
+        <td>${formatQuotaRangeText(q.minPlayers, q.maxPlayers)}</td>
         <td><span class="badge badge-purple">${escapeHtml(q.format)}</span></td>
         <td>${activeBtn}</td>
         <td style="white-space:nowrap;">
@@ -7181,7 +7493,7 @@
             <div class="m-card-title">#${q.sortOrder || (idx + 1)} ${escapeHtml(q.sport)} (${escapeHtml(q.category)})</div>
             <span class="badge badge-purple">${escapeHtml(q.format)}</span>
           </div>
-          <div class="m-card-sub">โควต้า: ${q.minPlayers} - ${q.maxPlayers} คน</div>
+          <div class="m-card-sub">จำนวนผู้เล่น: ${formatQuotaRangeText(q.minPlayers, q.maxPlayers)}</div>
           <div class="m-card-actions" style="flex-wrap:wrap;">
             ${activeBtn}
             ${moveBtns}
@@ -7911,8 +8223,10 @@
       document.getElementById('adm-q-orig-sport').value = '';
       document.getElementById('adm-q-orig-cat').value = '';
       document.getElementById('adm-q-active').value = 'TRUE';
-      document.getElementById('adm-q-sport').value = '';
-      document.getElementById('adm-q-cat').value = '';
+      const spEl = document.getElementById('adm-q-sport');
+      const ctEl = document.getElementById('adm-q-cat');
+      if (spEl && spEl.options.length > 0) spEl.selectedIndex = 0;
+      if (ctEl && ctEl.options.length > 0) ctEl.selectedIndex = 0;
       document.getElementById('adm-q-min').value = 5;
       document.getElementById('adm-q-max').value = 12;
       document.getElementById('adm-q-sort').value = '';
@@ -7930,9 +8244,9 @@
         sortOrder: document.getElementById('adm-q-sort').value,
         isActive: document.getElementById('adm-q-active').value !== 'FALSE'
       };
-      const actionLabel = payload.origSport ? 'แก้ไขโควต้า' : 'เพิ่มโควต้าใหม่';
-      showConfirmModal(`ยืนยัน${actionLabel}: ${payload.sport} (${payload.category}) [${payload.minPlayers}-${payload.maxPlayers} คน]?`, () => {
-        showLoading('💾 กำลังบันทึกโควต้ากีฬา...');
+      const actionLabel = payload.origSport ? 'แก้ไขรายการกีฬา' : 'เพิ่มรายการกีฬาใหม่';
+      showConfirmModal(`ยืนยัน${actionLabel}: ${payload.sport} (${payload.category}) [${formatQuotaRangeText(payload.minPlayers, payload.maxPlayers)}]?`, () => {
+        showLoading('💾 กำลังบันทึกรายการกีฬา...');
         google.script.run
           .withSuccessHandler(res => {
             hideLoading();
@@ -7997,12 +8311,7 @@
         }
       }
 
-      const scSel = document.getElementById('bi-sport-cat');
-      if (scSel) {
-        scSel.innerHTML = (appData.quotas || []).map(q =>
-          `<option value="${escapeHtml(q.sport)}|||${escapeHtml(q.category)}">${escapeHtml(q.sport)} (${escapeHtml(q.category)}) [${q.minPlayers}-${q.maxPlayers} คน]</option>`
-        ).join('');
-      }
+      bindSportCategoryCascade('bi-sport', 'bi-cat', 'bi-sport-cat');
 
       bulkImportItems = [];
       const csvInput = document.getElementById('bi-csv-file');
@@ -8016,7 +8325,7 @@
 
     function downloadBulkImportTemplate() {
       const sampleQ = (appData.quotas || [])[0] || { sport: 'ฟุตบอล', category: 'ป.4-6 ชาย' };
-      let csv = 'ชนิดกีฬา,รุ่นอายุ,บทบาท,ชื่อ-สกุล,ชั้น/เบอร์โทร,รหัสประจำตัว\n';
+      let csv = 'ชนิดกีฬา,รุ่นอายุ,บทบาท,ชื่อ-สกุล,ชั้น/เบอร์โทร,เบอร์เสื้อ\n';
       csv += `"${sampleQ.sport}","${sampleQ.category}","ผู้ฝึกสอน","นายสมชาย ใจดี","0812345678",""\n`;
       csv += `"${sampleQ.sport}","${sampleQ.category}","นักกีฬา","เด็กชายเก่ง กล้าหาญ","ป.6","12345"\n`;
       csv += `"${sampleQ.sport}","${sampleQ.category}","นักกีฬา","เด็กชายมานะ อดทน","ป.5","12346"\n`;
