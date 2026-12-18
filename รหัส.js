@@ -5,7 +5,7 @@
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
 const APP_VERSION = 'v3.9 (Mobile Field & Speed Edition)';
-const APP_BUILD = '3.9.11';
+const APP_BUILD = '3.9.12';
 const APP_LAST_UPDATED = '15 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';

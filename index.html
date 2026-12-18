@@ -2162,6 +2162,36 @@
       font-weight: 700;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
     }
+    #match-modal .modal-box {
+      padding: 0.85rem !important;
+    }
+    #match-modal .modal-header {
+      margin-bottom: 0.5rem !important;
+      padding-bottom: 0.4rem !important;
+    }
+    #match-modal .form-group {
+      margin-bottom: 0.4rem !important;
+    }
+    #match-modal .form-label {
+      font-size: 0.76rem !important;
+      margin-bottom: 0.15rem !important;
+    }
+    #match-modal .form-control {
+      min-height: 38px !important;
+      padding: 0.35rem 0.55rem !important;
+      font-size: 0.88rem !important;
+    }
+    #match-modal .mm-compact-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.45rem !important;
+    }
+    #bulk-import-modal .modal-box {
+      padding: 0.85rem !important;
+    }
+    #bulk-import-modal .form-group {
+      margin-bottom: 0.45rem !important;
+    }
   }
 
   /* Print Area */
@@ -2481,7 +2511,7 @@
           <div class="card-header">
             <div class="card-title">📚 คลังเอกสาร PDF จากศูนย์ประสานงาน</div>
           </div>
-          <div class="table-wrapper" id="public-docs-list"></div>
+          <div class="table-wrapper mobile-clean" id="public-docs-list"></div>
         </div>
       </section>
 
@@ -3273,9 +3303,6 @@
       </div>
       <button class="btn btn-primary" style="width:100%; margin-top:0.5rem;"
         onclick="submitLogin()">เข้าสู่ระบบ</button>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.9rem; text-align:center;">
-        💡 บัญชีตัวอย่าง: <code>admin / admin1234</code> หรือ <code>nongwa / 1234</code>
-      </p>
     </div>
   </div>
 
@@ -3301,8 +3328,13 @@
         </div>
       </div>
 
-      <div class="grid-2" style="gap:0.75rem; margin-bottom:0.75rem;">
-        <div
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem; margin-bottom:0.65rem;">
+        <button type="button" id="bi-tab-csv" class="btn btn-primary btn-sm" onclick="switchBulkImportMode('csv')">📂 อัปโหลดไฟล์ CSV</button>
+        <button type="button" id="bi-tab-paste" class="btn btn-outline btn-sm" onclick="switchBulkImportMode('paste')">📋 ก๊อปปี้วางจาก Excel</button>
+      </div>
+
+      <div style="margin-bottom:0.65rem;">
+        <div id="bi-pane-csv"
           style="border:1px solid var(--border-light); border-radius:12px; padding:0.75rem; background:var(--bg-subtle);">
           <div style="font-weight:700; font-size:0.88rem; margin-bottom:0.45rem;">(ก) นำเข้าจากไฟล์แม่แบบ CSV</div>
           <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-bottom:0.5rem;">
@@ -3314,8 +3346,8 @@
             บทบาท (นักกีฬา/ผู้ฝึกสอน), ชื่อ-สกุล, ชั้น/เบอร์โทร, รหัสประจำตัว</div>
         </div>
 
-        <div
-          style="border:1px solid var(--border-light); border-radius:12px; padding:0.75rem; background:var(--bg-subtle);">
+        <div id="bi-pane-paste"
+          style="display:none; border:1px solid var(--border-light); border-radius:12px; padding:0.75rem; background:var(--bg-subtle);">
           <div style="font-weight:700; font-size:0.88rem; margin-bottom:0.45rem;">(ข) Copy &amp; Paste ด่วนจาก Excel
             (Tab)</div>
           <div class="grid-2" style="gap:0.4rem; margin-bottom:0.4rem;">
@@ -3350,11 +3382,11 @@
         </div>
       </div>
       <input type="hidden" id="mm-match-id">
-      <div class="grid-3">
-        <div class="form-group">
-          <label class="form-label">รอบ / สายการแข่งขัน</label>
-          <input type="text" id="mm-round" class="form-control">
-        </div>
+      <div class="form-group">
+        <label class="form-label">รอบ / สายการแข่งขัน</label>
+        <input type="text" id="mm-round" class="form-control">
+      </div>
+      <div class="grid-2 mm-compact-grid">
         <div class="form-group">
           <label class="form-label">วัน/เวลา</label>
           <input type="text" id="mm-datetime" class="form-control">
@@ -3364,7 +3396,7 @@
           <input type="text" id="mm-venue" class="form-control">
         </div>
       </div>
-      <div class="grid-2">
+      <div class="grid-2 mm-compact-grid">
         <div class="form-group">
           <label class="form-label" id="mm-label-a">คะแนน ทีม A</label>
           <input type="number" inputmode="numeric" id="mm-score-a" class="form-control" min="0">
@@ -3374,7 +3406,7 @@
           <input type="number" inputmode="numeric" id="mm-score-b" class="form-control" min="0">
         </div>
       </div>
-      <div class="grid-2">
+      <div class="grid-2 mm-compact-grid">
         <div class="form-group">
           <label class="form-label">ชื่อทีม A (แก้ไขกรณีจับสลาก)</label>
           <input type="text" id="mm-team-a" class="form-control">
@@ -3394,7 +3426,7 @@
         <div class="form-group">
           <label class="form-label">⚖️ กรรมการผู้ตัดสิน (ดึงตามชนิดกีฬา)</label>
           <div id="mm-referees-checkboxes"
-            style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.35rem; max-height:78px; overflow-y:auto; padding:0.35rem; border:1px solid var(--border-light); border-radius:10px;">
+            style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.35rem; max-height:100px; overflow-y:auto; padding:0.35rem; border:1px solid var(--border-light); border-radius:10px;">
           </div>
           <input type="text" id="mm-referee-custom" class="form-control"
             placeholder="หรือพิมพ์ชื่อกรรมการเพิ่มเติม (คั่นด้วย ,)">
@@ -5549,10 +5581,10 @@
           const canEdit = canOnsiteEditSchool(r.schoolName);
           html += `<tr>
           <td><span class="badge badge-cyan">${escapeHtml(r.refId)}</span></td>
-          <td style="font-weight:600;">${escapeHtml(r.fullName)}</td>
+          <td style="font-weight:600;">${escapeHtml(formatShortPersonName(r.fullName))}</td>
           <td>${escapeHtml(r.position)}</td>
           <td>${escapeHtml(r.sport)}</td>
-          <td>${escapeHtml(r.schoolName)}</td>
+          <td>${escapeHtml(formatShortSchoolName(r.schoolName))}</td>
           <td class="text-center" style="white-space:nowrap;">
             ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="openOnsiteRefereeModal('${escapeHtml(r.refId)}')">🔄 เปลี่ยนตัว</button> ` : ''}
             <button class="btn btn-danger btn-sm" onclick="deleteSchoolReferee('${escapeHtml(r.refId)}')">🗑️ ลบ</button>
@@ -5560,7 +5592,7 @@
         </tr>`;
 
           mHtml += `<div class="m-compact-row">
-            <div class="m-compact-text">${idx + 1}. ${escapeHtml(r.fullName)} <span class="m-compact-sub">(${escapeHtml(r.position)} • ${escapeHtml(r.sport)})</span></div>
+            <div class="m-compact-text">${idx + 1}. ${escapeHtml(formatShortPersonName(r.fullName))} <span class="m-compact-sub">(${escapeHtml(r.position)} • ${escapeHtml(r.sport)})</span></div>
             <div class="m-compact-btns">
               ${canEdit ? `<button type="button" class="btn btn-outline btn-icon" onclick="openOnsiteRefereeModal('${escapeHtml(r.refId)}')" title="เปลี่ยนตัว">🔄</button>` : ''}
               <button type="button" class="btn btn-outline btn-icon" onclick="openMobileRegPersonModal('referee', ${idx})" title="แก้ไข">✏️</button>
@@ -6184,9 +6216,9 @@
       <th>รหัส</th><th>โรงเรียน</th><th>กีฬา / รุ่น</th><th>ครูผู้ฝึกสอน</th><th class="text-center">นักกีฬา</th><th class="text-center">จัดการ</th>
     </tr></thead><tbody>` + teams.map(t => `<tr>
       <td><span class="badge badge-cyan">${escapeHtml(t.regId)}</span></td>
-      <td style="font-weight:600;">${escapeHtml(t.schoolName)}</td>
+      <td style="font-weight:600;">${escapeHtml(formatShortSchoolName(t.schoolName))}</td>
       <td>${escapeHtml(t.sport)} (${escapeHtml(t.category)})</td>
-      <td>${escapeHtml(t.coachName)}</td>
+      <td>${escapeHtml((t.coachName || '').split(',').map(s => formatShortPersonName(s.trim())).filter(Boolean).join(', ') || '-')}</td>
       <td class="text-center">${t.playerCount} คน</td>
       <td class="text-center">
         ${canModify ? `
@@ -6201,7 +6233,7 @@
       </div>
       <div class="m-card-rows">
         <div><strong>🏫 โรงเรียน:</strong> ${escapeHtml(formatShortSchoolName(t.schoolName))}</div>
-        <div><strong>👨‍🏫 ครูผู้ฝึกสอน:</strong> ${escapeHtml(t.coachName)}</div>
+        <div><strong>👨‍🏫 ครูผู้ฝึกสอน:</strong> ${escapeHtml((t.coachName || '').split(',').map(s => formatShortPersonName(s.trim())).filter(Boolean).join(', ') || '-')}</div>
         <div><strong>👥 นักกีฬา:</strong> ${t.playerCount} คน</div>
       </div>
       <div class="m-card-actions">
@@ -6757,13 +6789,25 @@
         el.innerHTML = `<div style="padding:1.25rem; text-align:center; color:var(--text-muted);">ยังไม่มีเอกสาร PDF ที่อัปโหลด</div>`;
         return;
       }
-      el.innerHTML = `<table><thead><tr><th>ชื่อเอกสาร</th><th>หมวดหมู่</th><th>วันที่อัปโหลด</th><th class="text-center">เปิดดู</th></tr></thead><tbody>` +
+      const dHtml = `<table class="desktop-only-table"><thead><tr><th>ชื่อเอกสาร</th><th>หมวดหมู่</th><th>วันที่อัปโหลด</th><th class="text-center">เปิดดู</th></tr></thead><tbody>` +
         docs.map(d => `<tr>
         <td style="font-weight:600;">📄 ${escapeHtml(d.title)}.pdf</td>
         <td><span class="badge badge-cyan">${escapeHtml(d.category)}</span></td>
         <td>${escapeHtml(d.uploadedAt)}</td>
         <td class="text-center"><a href="${escapeHtml(d.fileUrl)}" target="_blank" class="btn btn-outline btn-sm">🔗 เปิดดู / ดาวน์โหลด</a></td>
       </tr>`).join('') + `</tbody></table>`;
+      const mHtml = `<div class="mobile-card-list">` +
+        docs.map(d => `<div class="m-card">
+        <div class="m-card-top">
+          <div class="m-card-title">📄 ${escapeHtml(d.title)}.pdf</div>
+          <span class="badge badge-cyan">${escapeHtml(d.category)}</span>
+        </div>
+        <div class="m-card-sub">📅 ${escapeHtml(d.uploadedAt)}</div>
+        <div class="m-card-actions">
+          <a href="${escapeHtml(d.fileUrl)}" target="_blank" class="btn btn-outline btn-sm" style="width:100%;">🔗 เปิดดู / ดาวน์โหลด</a>
+        </div>
+      </div>`).join('') + `</div>`;
+      el.innerHTML = dHtml + mHtml;
     }
 
     function populateCertRecipients() {
@@ -7921,6 +7965,18 @@
     }
 
     let bulkImportItems = [];
+
+    function switchBulkImportMode(mode) {
+      const isCsv = mode !== 'paste';
+      const paneCsv = document.getElementById('bi-pane-csv');
+      const panePaste = document.getElementById('bi-pane-paste');
+      const tabCsv = document.getElementById('bi-tab-csv');
+      const tabPaste = document.getElementById('bi-tab-paste');
+      if (paneCsv) paneCsv.style.display = isCsv ? 'block' : 'none';
+      if (panePaste) panePaste.style.display = isCsv ? 'none' : 'block';
+      if (tabCsv) tabCsv.className = isCsv ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      if (tabPaste) tabPaste.className = isCsv ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+    }
 
     function openBulkImportModal() {
       if (!currentUser) return showToast('กรุณาเข้าสู่ระบบก่อน', 'error');
