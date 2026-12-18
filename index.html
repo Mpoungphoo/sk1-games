@@ -2402,6 +2402,10 @@
             <div class="card-header">
               <div class="card-title" style="font-size:0.96rem;">⚔️ แมตช์แข่ง &amp; การส่งรายชื่อ</div>
               <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                <div style="display:inline-flex; gap:0.25rem; margin-right:0.25rem;">
+                  <button type="button" id="btn-brk-view-cards" class="btn btn-primary btn-sm" onclick="setBracketViewMode('cards')">🗂️ การ์ดแข่งขัน</button>
+                  <button type="button" id="btn-brk-view-list" class="btn btn-outline btn-sm" onclick="setBracketViewMode('list')">📋 สรุปผลรายการ</button>
+                </div>
                 <select id="filter-bracket-sport" class="form-control"
                   style="width:170px; min-height:38px; font-size:0.84rem;" onchange="onBracketSportFilterChange()">
                   <option value="">ทุกชนิดกีฬา</option>
@@ -2721,8 +2725,8 @@
                   <select id="school-ref-school" class="form-control"></select>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">🏅 ชนิดกีฬา (จากระบบ)</label>
-                  <select id="school-ref-sport" class="form-control"></select>
+                  <label class="form-label">🏅 ชนิดกีฬา (เลือกได้หลายกีฬา)</label>
+                  <div id="school-ref-sports-box" style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);"></div>
                 </div>
                 <div class="form-group">
                   <label class="form-label">👤 ชื่อ-สกุล กรรมการตัดสิน</label>
@@ -3128,6 +3132,50 @@
               </div>
             </div>
 
+            <div class="upload-zone" style="margin-bottom:1rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+                <h4 style="margin:0; color:var(--blue-dark);">➕ เพิ่มคู่แข่งขันเอง (จับคู่รายคู่)</h4>
+                <button type="button" class="btn btn-outline btn-sm" onclick="const b=document.getElementById('manual-match-form-body'); b.style.display=b.style.display==='none'?'block':'none';">สลับเปิด/ย่อ</button>
+              </div>
+              <div id="manual-match-form-body">
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label class="form-label">1. ชนิดกีฬา</label>
+                    <select id="manual-sport" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">2. ประเภท/รุ่น</label>
+                    <select id="manual-cat" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">รอบ / สาย</label>
+                    <input type="text" id="manual-round" class="form-control" value="รอบคัดเลือก" placeholder="เช่น สาย A / รอบรองฯ">
+                  </div>
+                </div>
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label class="form-label">ทีม A</label>
+                    <select id="manual-team-a" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">ทีม B</label>
+                    <select id="manual-team-b" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">วัน/เวลา &amp; สนาม</label>
+                    <div class="grid-2" style="gap:0.4rem;">
+                      <input type="text" id="manual-datetime" class="form-control" value="15/12/2569 09:00">
+                      <input type="text" id="manual-venue" class="form-control" value="สนาม 1">
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                  <input type="text" id="manual-referee" class="form-control" style="flex:1 1 240px;" placeholder="ชื่อกรรมการ (ถ้ามี, คั่นด้วย ,)">
+                  <button type="button" class="btn btn-success btn-sm" onclick="submitManualMatch()">➕ เพิ่มคู่แข่งขัน</button>
+                </div>
+              </div>
+            </div>
+
             <h4 style="margin-bottom:0.75rem;">📝 จัดการตารางและบันทึกสกอร์รายคู่</h4>
             <div class="table-wrapper" id="admin-matches-table"></div>
           </div>
@@ -3203,8 +3251,8 @@
                 <select id="adm-ref-pos" class="form-control"></select>
               </div>
               <div class="form-group">
-                <label class="form-label">ชนิดกีฬา</label>
-                <select id="adm-ref-sport" class="form-control"></select>
+                <label class="form-label">ชนิดกีฬา (เลือกได้หลายกีฬา)</label>
+                <div id="adm-ref-sports-box" style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);"></div>
               </div>
               <div class="form-group">
                 <label class="form-label">สังกัดโรงเรียน</label>
@@ -3525,6 +3573,23 @@
     </div>
   </div>
 
+  <!-- SCHOOL REFEREE SELF-ASSIGN MODAL -->
+  <div id="school-ref-assign-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 id="sra-title">⚖️ ลงชื่อกรรมการประจำแมตช์</h3>
+        <button class="modal-close" onclick="closeModal('school-ref-assign-modal')">✕</button>
+      </div>
+      <input type="hidden" id="sra-match-id">
+      <div id="sra-context" style="font-size:0.84rem; color:var(--blue-dark); background:var(--blue-soft); padding:0.55rem 0.75rem; border-radius:10px; margin-bottom:0.75rem; font-weight:600;"></div>
+      <div id="sra-checkboxes" style="display:flex; flex-direction:column; gap:0.4rem; max-height:240px; overflow-y:auto; margin-bottom:0.85rem;"></div>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('school-ref-assign-modal')">ปิด</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitSchoolRefAssign()">💾 บันทึกรายชื่อกรรมการ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ONSITE REPLACE MODAL (TOP POPUP FOR ATHLETE / REFEREE) -->
   <div id="onsite-replace-modal" class="modal-overlay"
     style="z-index:1200; align-items:flex-start; padding-top:3.5rem;">
@@ -3543,6 +3608,13 @@
       <input type="hidden" id="onsite-checkin-match-id">
 
       <div id="onsite-athlete-fields">
+        <div class="form-group">
+          <label class="form-label">รูปแบบการเปลี่ยนตัว</label>
+          <select id="onsite-ath-mode" class="form-control">
+            <option value="overwrite">โหมด A: ยังไม่แข่ง / แก้คำผิด (แก้ไขทับชื่อเดิม)</option>
+            <option value="sub">โหมด B: แข่งแล้วบาดเจ็บ / เปลี่ยนตัวสำรอง (เก็บคนเดิม + เพิ่มคนใหม่ได้เกียรติบัตรคู่)</option>
+          </select>
+        </div>
         <div class="form-group">
           <label class="form-label">ชื่อ-สกุล นักกีฬาใหม่ *</label>
           <input type="text" id="onsite-ath-name" class="form-control" placeholder="ระบุชื่อ-สกุลใหม่">
@@ -4607,6 +4679,30 @@
       return { sports, categories, refereePositions };
     }
 
+    function renderSportsCheckboxGroup(boxId, sports, selectedArr) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const selSet = new Set((selectedArr || []).map(s => String(s).trim()).filter(Boolean));
+      box.innerHTML = (sports || []).map(sp => {
+        const checked = selSet.has(sp);
+        return `<label style="display:inline-flex; align-items:center; gap:0.3rem; font-size:0.82rem; padding:0.2rem 0.5rem; border:1px solid var(--border-light); border-radius:99px; cursor:pointer; background:var(--bg-card);">
+          <input type="checkbox" class="ref-sport-cb" value="${escapeHtml(sp)}" ${checked ? 'checked' : ''}>
+          <span>${escapeHtml(sp)}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function collectSportsCheckboxGroup(boxId) {
+      return Array.from(document.querySelectorAll(`#${boxId} .ref-sport-cb:checked`))
+        .map(cb => cb.value.trim())
+        .filter(Boolean);
+    }
+
+    function refMatchesSport(refSportStr, targetSport) {
+      if (!targetSport) return true;
+      return String(refSportStr || '').split(',').map(s => s.trim()).filter(Boolean).includes(String(targetSport).trim());
+    }
+
     function populateMasterSelects() {
       const ml = getMasterLists();
       const fill = (id, items) => {
@@ -4618,9 +4714,12 @@
       };
       fill('adm-q-sport', ml.sports);
       fill('adm-q-cat', ml.categories);
-      fill('adm-ref-sport', ml.sports);
       fill('adm-ref-pos', ml.refereePositions);
       fill('school-ref-pos', ml.refereePositions);
+      const prevSchoolRefSports = collectSportsCheckboxGroup('school-ref-sports-box');
+      const prevAdmRefSports = collectSportsCheckboxGroup('adm-ref-sports-box');
+      renderSportsCheckboxGroup('school-ref-sports-box', ml.sports, prevSchoolRefSports);
+      renderSportsCheckboxGroup('adm-ref-sports-box', ml.sports, prevAdmRefSports);
     }
 
     let draftMasterLists = null;
@@ -5067,6 +5166,7 @@
       document.getElementById('onsite-athlete-fields').style.display = 'block';
       document.getElementById('onsite-referee-fields').style.display = 'none';
 
+      document.getElementById('onsite-ath-mode').value = 'overwrite';
       document.getElementById('onsite-ath-name').value = p.name || '';
       document.getElementById('onsite-ath-grade').value = p.grade || '';
       document.getElementById('onsite-ath-id').value = p.studentId || '';
@@ -5105,6 +5205,7 @@
         const payload = {
           regId: document.getElementById('onsite-reg-id').value,
           playerIndex: Number(document.getElementById('onsite-player-idx').value),
+          mode: document.getElementById('onsite-ath-mode')?.value || 'overwrite',
           name: document.getElementById('onsite-ath-name').value.trim(),
           grade: document.getElementById('onsite-ath-grade').value.trim(),
           studentId: document.getElementById('onsite-ath-id').value.trim()
@@ -5154,7 +5255,7 @@
 
     function renderRefereesTab() {
       const sport = document.getElementById('filter-ref-sport').value;
-      const refs = appData.referees.filter(r => !sport || r.sport === sport);
+      const refs = appData.referees.filter(r => refMatchesSport(r.sport, sport));
       const isLoggedIn = !!currentUser;
       const showActionCol = isLoggedIn || refs.some(r => canOnsiteEditSchool(r.schoolName));
       let html = `<table class="desktop-only-table"><thead><tr>
@@ -5201,6 +5302,16 @@
     }
 
     // TAB 2: BRACKETS & SCHEDULE
+    let bracketViewMode = 'cards';
+    function setBracketViewMode(mode) {
+      bracketViewMode = mode === 'list' ? 'list' : 'cards';
+      const cBtn = document.getElementById('btn-brk-view-cards');
+      const lBtn = document.getElementById('btn-brk-view-list');
+      if (cBtn) cBtn.className = bracketViewMode === 'cards' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      if (lBtn) lBtn.className = bracketViewMode === 'list' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      renderBracketsTab();
+    }
+
     function renderBracketsTab() {
       const sport = document.getElementById('filter-bracket-sport').value;
       const cat = document.getElementById('filter-bracket-cat').value;
@@ -5219,6 +5330,11 @@
           if (guestBracketMode === 'results') return isFinished;
         }
         return true;
+      }).sort((a, b) => {
+        const rank = st => (st === 'รอแข่งขัน' ? 0 : 1);
+        const rDiff = rank(a.status) - rank(b.status);
+        if (rDiff !== 0) return rDiff;
+        return String(a.dateTime || '').localeCompare(String(b.dateTime || ''), 'th');
       });
       const statusPane = document.getElementById('brackets-pane-status');
       const gsContainer = document.getElementById('group-standings-container');
@@ -5308,6 +5424,30 @@
         return;
       }
 
+      if (bracketViewMode === 'list') {
+        listEl.className = '';
+        listEl.innerHTML = `<div style="display:flex; flex-direction:column; gap:0.45rem;">` + matches.map(m => {
+          const sc = (m.scoreA !== '' && m.scoreB !== '') ? `${m.scoreA} : ${m.scoreB}` : 'VS';
+          const statusCls = m.status === 'เสร็จสิ้น' ? 'badge-green' : m.status === 'ชนะบาย' ? 'badge-purple' : 'badge-amber';
+          return `<div class="m-card" style="padding:0.65rem 0.85rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <div style="font-size:0.88rem;">
+                <strong>${escapeHtml(m.sport)} (${escapeHtml(m.category)})</strong> • <span style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</span>
+                &nbsp;|&nbsp; <strong>${escapeHtml(formatShortSchoolName(m.teamA))}</strong>
+                <span style="padding:0.1rem 0.45rem; border-radius:6px; background:var(--blue-soft); color:var(--blue-dark); font-weight:700; margin:0 0.25rem;">${sc}</span>
+                <strong>${escapeHtml(formatShortSchoolName(m.teamB))}</strong>
+              </div>
+              <div style="display:flex; align-items:center; gap:0.35rem;">
+                <span style="font-size:0.78rem; color:var(--text-muted);">🕒 ${escapeHtml(m.dateTime || '-')}</span>
+                <span class="badge ${statusCls}">${escapeHtml(m.status)}</span>
+              </div>
+            </div>
+          </div>`;
+        }).join('') + `</div>`;
+        return;
+      }
+      listEl.className = 'grid-2';
+
       listEl.innerHTML = matches.map(m => {
         const statusBadge = m.status === 'เสร็จสิ้น'
           ? '<span class="badge badge-green">✅ เสร็จสิ้น</span>'
@@ -5341,9 +5481,12 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="shareMatchResult('${escapeHtml(m.matchId)}')">📤 แชร์ผล</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="printMatchSheetA4('${escapeHtml(m.matchId)}')">🖨️ ใบส่งตัว A4</button>
             ${canReplaceAny ? `<button type="button" class="btn btn-outline btn-sm" onclick="openMatchOnsiteModal('${escapeHtml(m.matchId)}')">🔄 เปลี่ยนตัวนักกีฬา</button>` : ''}
+            ${currentUser ? `
+              <button type="button" class="btn btn-outline btn-sm" onclick="openSchoolRefAssignModal('${escapeHtml(m.matchId)}')">⚖️ ลงชื่อกรรมการ</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="openMatchCoachCallModal('${escapeHtml(m.matchId)}')">📞 โทรโค้ช</button>
+            ` : ''}
             ${isAdminOrHost() ? `
               <button type="button" class="btn btn-outline btn-sm" onclick="openMatchCheckinModal('${escapeHtml(m.matchId)}')">✅ เช็กชื่อนักกีฬา</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="openMatchCoachCallModal('${escapeHtml(m.matchId)}')">📞 โทรโค้ช</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์</button>
             ` : ''}
           </div>
@@ -5758,18 +5901,20 @@
           : `${escapeHtml(formatShortPersonName(a.coachName))} (${escapeHtml(a.coachPhone)})`;
 
         const canEdit = canOnsiteEditSchool(a.schoolName);
-        const playersRows = (a.players || []).map((p, i) =>
-          `<tr><td>${i + 1}</td><td>${escapeHtml(formatShortPersonName(p.name))}</td><td>${escapeHtml(p.grade || '-')}</td><td>${escapeHtml(p.studentId || '-')}</td>${canEdit ? `<td class="text-center"><button type="button" class="btn btn-outline btn-sm" style="min-height:28px; padding:0.15rem 0.45rem; font-size:0.74rem;" onclick="openOnsiteAthleteModal('${escapeHtml(a.regId)}', ${i})">🔄 เปลี่ยนตัว</button></td>` : ''}</tr>`
-        ).join('');
-        const mobilePlayers = (a.players || []).map((p, i) =>
-          `<div class="m-player-item">
+        const playersRows = (a.players || []).map((p, i) => {
+          const subTag = p.subOut ? ' <span class="badge badge-muted">(เปลี่ยนออก)</span>' : p.subInFor ? ` <span class="badge badge-cyan">(เปลี่ยนแทน ${escapeHtml(formatShortPersonName(p.subInFor))})</span>` : '';
+          return `<tr><td>${i + 1}</td><td>${escapeHtml(formatShortPersonName(p.name))}${subTag}</td><td>${escapeHtml(p.grade || '-')}</td><td>${escapeHtml(p.studentId || '-')}</td>${canEdit ? `<td class="text-center"><button type="button" class="btn btn-outline btn-sm" style="min-height:28px; padding:0.15rem 0.45rem; font-size:0.74rem;" onclick="openOnsiteAthleteModal('${escapeHtml(a.regId)}', ${i})">🔄 เปลี่ยนตัว</button></td>` : ''}</tr>`;
+        }).join('');
+        const mobilePlayers = (a.players || []).map((p, i) => {
+          const subTag = p.subOut ? ' (เปลี่ยนออก)' : p.subInFor ? ` (เปลี่ยนแทน ${formatShortPersonName(p.subInFor)})` : '';
+          return `<div class="m-player-item">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
-              <span style="font-weight:600;">${i + 1}. ${escapeHtml(formatShortPersonName(p.name))}</span>
+              <span style="font-weight:600;">${i + 1}. ${escapeHtml(formatShortPersonName(p.name))}${escapeHtml(subTag)}</span>
               ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" style="min-height:30px; padding:0.15rem 0.45rem; font-size:0.74rem; flex-shrink:0;" onclick="openOnsiteAthleteModal('${escapeHtml(a.regId)}', ${i})">🔄 เปลี่ยนตัว</button>` : ''}
             </div>
-            <span class="m-card-sub">ชั้น ${escapeHtml(p.grade || '-')} • รหัส ${escapeHtml(p.studentId || '-')}</span>
-          </div>`
-        ).join('');
+            <span class="m-card-sub">ชั้น ${escapeHtml(p.grade || '-')} • เบอร์เสื้อ ${escapeHtml(p.studentId || '-')}</span>
+          </div>`;
+        }).join('');
         return `<div class="match-card">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.6rem;">
           <div>
@@ -5857,11 +6002,9 @@
         schoolSel.disabled = true;
       }
 
-      const sports = Array.from(new Set(appData.quotas.map(q => q.sport)));
-      const sportSel = document.getElementById('school-ref-sport');
-      const prevSport = sportSel.value;
-      sportSel.innerHTML = sports.map(sp => `<option value="${escapeHtml(sp)}">${escapeHtml(sp)}</option>`).join('');
-      if (prevSport && sports.includes(prevSport)) sportSel.value = prevSport;
+      const ml = getMasterLists();
+      const prevSchoolRefSports = collectSportsCheckboxGroup('school-ref-sports-box');
+      renderSportsCheckboxGroup('school-ref-sports-box', ml.sports, prevSchoolRefSports);
 
       const list = currentUser.role === 'Admin'
         ? appData.referees
@@ -5905,11 +6048,12 @@
     function saveSchoolReferee() {
       const fullName = document.getElementById('school-ref-name').value.trim();
       const position = document.getElementById('school-ref-pos').value.trim();
-      const sport = document.getElementById('school-ref-sport').value;
+      const selectedSports = collectSportsCheckboxGroup('school-ref-sports-box');
+      const sport = selectedSports.join(', ');
       const schoolName = document.getElementById('school-ref-school').value;
 
-      if (!fullName || !position || !sport) {
-        return showToast('กรุณากรอกชื่อ-สกุล ตำแหน่ง และเลือกชนิดกีฬาให้ครบถ้วน', 'error');
+      if (!fullName || !position || selectedSports.length === 0) {
+        return showToast('กรุณากรอกชื่อ-สกุล ตำแหน่ง และเลือกชนิดกีฬาอย่างน้อย 1 กีฬา', 'error');
       }
 
       const btn = document.getElementById('btn-add-school-ref');
@@ -7178,7 +7322,7 @@
         } else {
           appData.referees.forEach(r => {
             if (selectedSchool && r.schoolName !== selectedSchool) return;
-            if (fSport && r.sport !== fSport) return;
+            if (fSport && !refMatchesSport(r.sport, fSport)) return;
             certRecipientsList.push({
               name: r.fullName,
               school: r.schoolName,
@@ -7389,6 +7533,15 @@
       document.getElementById('adm-changelog').value = appData.config.Changelog_Text || '';
 
       bindSportCategoryCascade('draw-sport', 'draw-cat', 'draw-sport-cat');
+      bindSportCategoryCascade('manual-sport', 'manual-cat', null);
+      const teamOpts = (appData.schools || []).map(s => `<option value="${escapeHtml(s)}">${escapeHtml(formatShortSchoolName(s))}</option>`).join('');
+      const mTeamA = document.getElementById('manual-team-a');
+      const mTeamB = document.getElementById('manual-team-b');
+      if (mTeamA) mTeamA.innerHTML = teamOpts;
+      if (mTeamB) {
+        mTeamB.innerHTML = teamOpts;
+        if (mTeamB.options.length > 1) mTeamB.selectedIndex = 1;
+      }
 
       const schoolOpts = '<option value="">-- เลือกโรงเรียน --</option>' +
         appData.schools.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(formatShortSchoolName(s))}</option>`).join('');
@@ -7412,7 +7565,10 @@
         <td>${escapeHtml(formatShortSchoolName(m.teamA))} <strong>vs</strong> ${escapeHtml(formatShortSchoolName(m.teamB))}</td>
         <td>${escapeHtml(m.dateTime)}<br><small style="color:var(--text-muted);">${escapeHtml(m.venue)}</small>${m.refereeName ? `<br><small style="color:var(--blue-primary);">⚖️ ${escapeHtml(m.refereeName.split(',').map(s => formatShortPersonName(s.trim())).filter(Boolean).join(', '))}</small>` : ''}</td>
         <td><strong>${sc}</strong><br><small>${escapeHtml(m.status)}</small></td>
-        <td><button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์/เวลา</button></td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์/เวลา</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAdminMatch('${escapeHtml(m.matchId)}')" title="ลบคู่แข่งขัน">🗑️</button>
+        </td>
       </tr>`;
         mMobHtml += `<div class="m-card">
           <div class="m-card-top">
@@ -7425,7 +7581,10 @@
             ${m.refereeName ? `<div><strong>⚖️ กรรมการ:</strong> ${escapeHtml(m.refereeName)}</div>` : ''}
             <div><strong>📊 ผล/สถานะ:</strong> ${sc} (${escapeHtml(m.status)})</div>
           </div>
-          <div class="m-card-actions"><button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์/เวลา</button></div>
+          <div class="m-card-actions">
+            <button class="btn btn-primary btn-sm" onclick="openMatchModal('${escapeHtml(m.matchId)}')">📝 สกอร์/เวลา</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAdminMatch('${escapeHtml(m.matchId)}')">🗑️ ลบ</button>
+          </div>
         </div>`;
       });
       mHtml += '</tbody></table>';
@@ -7902,7 +8061,7 @@
       <option value="${escapeHtml(m.teamB)}">ผู้ชนะตัดสิน: ${escapeHtml(formatShortSchoolName(m.teamB))}</option>`;
 
       const existingRefs = String(m.refereeName || '').split(',').map(s => s.trim()).filter(Boolean);
-      const sportRefs = (appData.referees || []).filter(r => r.sport === m.sport);
+      const sportRefs = (appData.referees || []).filter(r => refMatchesSport(r.sport, m.sport));
       const cbBox = document.getElementById('mm-referees-checkboxes');
       const matchedSet = new Set();
       if (cbBox) {
@@ -8134,32 +8293,136 @@
       });
     }
 
+    function submitManualMatch() {
+      const payload = {
+        sport: document.getElementById('manual-sport')?.value || '',
+        category: document.getElementById('manual-cat')?.value || '',
+        roundGroup: document.getElementById('manual-round')?.value.trim() || 'รอบคัดเลือก',
+        teamA: document.getElementById('manual-team-a')?.value || '',
+        teamB: document.getElementById('manual-team-b')?.value || '',
+        dateTime: document.getElementById('manual-datetime')?.value.trim() || '',
+        venue: document.getElementById('manual-venue')?.value.trim() || '',
+        refereeName: document.getElementById('manual-referee')?.value.trim() || ''
+      };
+      if (!payload.sport || !payload.category || !payload.teamA || !payload.teamB) {
+        return showToast('กรุณาเลือกกีฬา รุ่น และทีม A / ทีม B ให้ครบถ้วน', 'error');
+      }
+      if (payload.teamA === payload.teamB) {
+        return showToast('ทีม A และ ทีม B ต้องไม่เป็นโรงเรียนเดียวกัน', 'error');
+      }
+      showLoading('➕ กำลังเพิ่มคู่แข่งขัน...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) loadAllData();
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .createManualMatch(payload, currentUser);
+    }
+
+    function deleteAdminMatch(matchId) {
+      showConfirmModal(`⚠️ ยืนยันการลบคู่แข่งขัน ${matchId} ใช่หรือไม่?`, () => {
+        showLoading('🗑️ กำลังลบคู่แข่งขัน...');
+        google.script.run
+          .withSuccessHandler(res => {
+            hideLoading();
+            showToast(res.message, res.success ? 'success' : 'error');
+            if (res.success) loadAllData();
+          })
+          .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+          .deleteMatchById(matchId, currentUser);
+      });
+    }
+
+    function openSchoolRefAssignModal(matchId) {
+      if (!currentUser) return showToast('กรุณาเข้าสู่ระบบก่อน', 'error');
+      const m = (appData.matches || []).find(x => x.matchId === matchId);
+      if (!m) return;
+      document.getElementById('sra-match-id').value = m.matchId;
+      document.getElementById('sra-title').textContent = `⚖️ ลงชื่อกรรมการ: ${m.sport} (${m.category})`;
+      document.getElementById('sra-context').textContent = `${formatShortSchoolName(m.teamA)} vs ${formatShortSchoolName(m.teamB)} • ${m.roundGroup}`;
+
+      const existingRefs = String(m.refereeName || '').split(',').map(s => s.trim()).filter(Boolean);
+      const myRefs = (appData.referees || []).filter(r => {
+        const matchSport = refMatchesSport(r.sport, m.sport);
+        if (!matchSport) return false;
+        return isAdminOrHost() || r.schoolName === currentUser.schoolName;
+      });
+      const box = document.getElementById('sra-checkboxes');
+      if (myRefs.length === 0) {
+        box.innerHTML = `<div style="padding:0.75rem; text-align:center; color:var(--text-muted); font-size:0.86rem;">ไม่พบรายชื่อกรรมการกีฬา ${escapeHtml(m.sport)} ในสังกัดของท่าน (กรุณาลงทะเบียนกรรมการก่อน)</div>`;
+      } else {
+        box.innerHTML = myRefs.map(r => {
+          const checked = existingRefs.includes(r.fullName);
+          return `<label style="display:flex; align-items:center; gap:0.5rem; padding:0.45rem 0.65rem; border:1px solid var(--border-light); border-radius:10px; cursor:pointer;">
+            <input type="checkbox" class="sra-cb" value="${escapeHtml(r.fullName)}" ${checked ? 'checked' : ''}>
+            <div>
+              <div style="font-weight:600; font-size:0.88rem;">${escapeHtml(formatShortPersonName(r.fullName))}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted);">${escapeHtml(r.position)} • ${escapeHtml(formatShortSchoolName(r.schoolName))}</div>
+            </div>
+          </label>`;
+        }).join('');
+      }
+      document.getElementById('school-ref-assign-modal').classList.add('open');
+      syncMobileDockVisibility();
+    }
+
+    function submitSchoolRefAssign() {
+      const matchId = document.getElementById('sra-match-id').value;
+      const selectedNames = Array.from(document.querySelectorAll('#sra-checkboxes .sra-cb:checked'))
+        .map(cb => cb.value.trim())
+        .filter(Boolean);
+      showLoading('💾 กำลังบันทึกการลงชื่อกรรมการ...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) {
+            const m = (appData.matches || []).find(x => x.matchId === matchId);
+            if (m) m.refereeName = res.refereeName;
+            closeModal('school-ref-assign-modal');
+            renderBracketsTab();
+            renderAdminPanels();
+          }
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .updateMatchSchoolReferees({ matchId, selectedNames }, currentUser);
+    }
+
     function editAdminRef(refId) {
       const r = appData.referees.find(x => x.refId === refId);
       if (!r) return;
       document.getElementById('adm-ref-id').value = r.refId;
       document.getElementById('adm-ref-name').value = r.fullName;
       document.getElementById('adm-ref-pos').value = r.position;
-      document.getElementById('adm-ref-sport').value = r.sport;
+      const ml = getMasterLists();
+      const selectedSports = String(r.sport || '').split(',').map(s => s.trim()).filter(Boolean);
+      renderSportsCheckboxGroup('adm-ref-sports-box', ml.sports, selectedSports);
       document.getElementById('adm-ref-school').value = r.schoolName;
     }
 
     function clearRefForm() {
       document.getElementById('adm-ref-id').value = '';
       document.getElementById('adm-ref-name').value = '';
-      document.getElementById('adm-ref-pos').value = '';
-      document.getElementById('adm-ref-sport').value = '';
+      const posEl = document.getElementById('adm-ref-pos');
+      if (posEl && posEl.options.length > 0) posEl.selectedIndex = 0;
+      renderSportsCheckboxGroup('adm-ref-sports-box', getMasterLists().sports, []);
       document.getElementById('adm-ref-school').value = '';
     }
 
     function saveAdminReferee() {
+      const selectedSports = collectSportsCheckboxGroup('adm-ref-sports-box');
       const payload = {
         refId: document.getElementById('adm-ref-id').value,
         fullName: document.getElementById('adm-ref-name').value.trim(),
         position: document.getElementById('adm-ref-pos').value.trim(),
-        sport: document.getElementById('adm-ref-sport').value.trim(),
+        sport: selectedSports.join(', '),
         schoolName: document.getElementById('adm-ref-school').value.trim()
       };
+      if (!payload.fullName || !payload.position || selectedSports.length === 0) {
+        return showToast('กรุณากรอกชื่อ-สกุล ตำแหน่ง และเลือกชนิดกีฬาอย่างน้อย 1 กีฬา', 'error');
+      }
       google.script.run
         .withSuccessHandler(res => {
           showToast(res.message, res.success ? 'success' : 'error');

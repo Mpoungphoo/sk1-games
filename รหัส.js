@@ -5,7 +5,7 @@
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
 const APP_VERSION = 'v4.0';
-const APP_BUILD = '4.0.1';
+const APP_BUILD = '4.0.2';
 const APP_LAST_UPDATED = '18 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';
@@ -123,6 +123,9 @@ const API_WHITELIST_ = {
   addStandardAthleticsQuotas: (auth) => addStandardAthleticsQuotas(auth),
   bulkImportAthletes: (items, auth) => bulkImportAthletes(items, auth),
   generateBracketDraw: (p, auth) => generateBracketDraw(p, auth),
+  createManualMatch: (m, auth) => createManualMatch(m, auth),
+  deleteMatchById: (id, auth) => deleteMatchById(id, auth),
+  updateMatchSchoolReferees: (p, auth) => updateMatchSchoolReferees(p, auth),
   updateMatchSchedule: (m, auth) => updateMatchSchedule(m, auth),
   recordMatchScore: (s, auth) => recordMatchScore(s, auth),
   saveMedalsResult: (m, auth) => saveMedalsResult(m, auth),
@@ -1675,18 +1678,32 @@ function onsiteReplaceAthlete(payload, auth) {
     try { players = JSON.parse(target.Players_JSON || '[]'); } catch (e) { players = []; }
     if (!players[playerIndex]) throw new Error('ไม่พบลำดับนักกีฬาที่ต้องการเปลี่ยนตัว');
 
-    players[playerIndex] = {
-      name: newName,
-      grade: newGrade,
-      studentId: newStudentId
-    };
+    const mode = String(payload.mode || 'overwrite');
+    if (mode === 'sub') {
+      const origName = String(players[playerIndex].name || '').trim();
+      players[playerIndex] = Object.assign({}, players[playerIndex], { subOut: true });
+      players.push({
+        name: newName,
+        grade: newGrade,
+        studentId: newStudentId,
+        subInFor: origName
+      });
+    } else {
+      players[playerIndex] = {
+        name: newName,
+        grade: newGrade,
+        studentId: newStudentId
+      };
+    }
 
     const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.ATHLETES);
     sheet.getRange(target._rowIndex, 8, 1, 2).setValues([[JSON.stringify(players), players.length]]);
 
     return {
       success: true,
-      message: `เปลี่ยนตัวนักกีฬาเป็น "${newName}" เรียบร้อยแล้ว (ซิงก์เกียรติบัตรอัตโนมัติ)`
+      message: mode === 'sub'
+        ? `บันทึกการเปลี่ยนตัวสำรอง "${newName}" (แทน ${players[playerIndex].name}) เรียบร้อยแล้ว`
+        : `เปลี่ยนตัวนักกีฬาเป็น "${newName}" เรียบร้อยแล้ว (ซิงก์เกียรติบัตรอัตโนมัติ)`
     };
   } catch (err) {
     return { success: false, message: err.message };
@@ -2231,8 +2248,11 @@ function generateBracketDraw(params, auth) {
     const ss = getSpreadsheet_();
     const matchSheet = ss.getSheetByName(SHEET_NAMES.MATCHES);
 
+    let preservedRefs = [];
     if (clearExisting) {
       const existingMatches = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+      const matchingExisting = existingMatches.filter(m => String(m.Sport) === sport && String(m.Category) === category);
+      preservedRefs = matchingExisting.map(m => String(m.Referee_Name || ''));
       for (let i = existingMatches.length - 1; i >= 0; i--) {
         if (String(existingMatches[i].Sport) === sport && String(existingMatches[i].Category) === category) {
           matchSheet.deleteRow(existingMatches[i]._rowIndex);
@@ -2336,7 +2356,13 @@ function generateBracketDraw(params, auth) {
     }
 
     if (newRows.length > 0) {
-      matchSheet.getRange(matchSheet.getLastRow() + 1, 1, newRows.length, 14).setValues(newRows);
+      const rows15 = newRows.map((row, idx) => {
+        const r = row.slice(0, 15);
+        while (r.length < 14) r.push('');
+        r[14] = preservedRefs[idx] || '';
+        return r;
+      });
+      matchSheet.getRange(matchSheet.getLastRow() + 1, 1, rows15.length, 15).setValues(rows15);
     }
 
     return {
@@ -2458,6 +2484,129 @@ function autoAdvanceGroupBrackets_(ss, sport, category) {
     }
   });
   return updated > 0 ? ` (ส่งทีมเข้ารอบถัดไปอัตโนมัติ ${updated} คู่)` : '';
+}
+
+/**
+ * Admin / Host Admin: เพิ่มคู่แข่งขันแบบจับคู่เอง
+ */
+function createManualMatch(matchData, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    verifyAuth_(auth, 'host');
+    const sport = String(matchData.sport || '').trim();
+    const category = String(matchData.category || '').trim();
+    const roundGroup = String(matchData.roundGroup || 'รอบคัดเลือก').trim();
+    const teamA = String(matchData.teamA || '').trim();
+    const teamB = String(matchData.teamB || '').trim();
+    const dateTime = String(matchData.dateTime || '').trim();
+    const venue = String(matchData.venue || '').trim();
+    const refereeName = String(matchData.refereeName || '').trim();
+
+    if (!sport || !category || !teamA || !teamB) {
+      throw new Error('กรุณาเลือกชนิดกีฬา รุ่นอายุ และทีม A / ทีม B ให้ครบถ้วน');
+    }
+    if (teamA === teamB) {
+      throw new Error('ทีม A และ ทีม B ต้องไม่เป็นโรงเรียนเดียวกัน');
+    }
+
+    const matchSheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.MATCHES);
+    const baseNum = Math.floor(Date.now() / 1000) % 10000;
+    const rand = Math.floor(Math.random() * 90 + 10);
+    const matchId = `M-${baseNum}-${rand}`;
+    matchSheet.appendRow([
+      matchId, sport, category, roundGroup, dateTime, venue,
+      teamA, teamB, '', '', '', '', '', 'รอแข่งขัน', refereeName
+    ]);
+    return { success: true, message: `เพิ่มคู่แข่งขัน ${matchId} (${sport} - ${category}) เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin / Host Admin: ลบคู่แข่งขันรายคู่
+ */
+function deleteMatchById(matchId, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    verifyAuth_(auth, 'host');
+    const id = String(matchId || '').trim();
+    if (!id) throw new Error('ไม่พบรหัสแมตช์ที่ต้องการลบ');
+    const matches = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+    const found = matches.find(m => String(m.Match_ID) === id);
+    if (!found) throw new Error('ไม่พบข้อมูลแมตช์ในฐานข้อมูล');
+    getSpreadsheet_().getSheetByName(SHEET_NAMES.MATCHES).deleteRow(found._rowIndex);
+    return { success: true, message: `ลบคู่แข่งขัน ${id} เรียบร้อยแล้ว` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
+}
+
+/**
+ * School / Admin / Host Admin: โรงเรียนลงชื่อกรรมการสังกัดตนเองเข้าแมตช์ (คงกรรมการโรงเรียนอื่นไว้ครบ)
+ */
+function updateMatchSchoolReferees(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const user = verifyAuth_(auth, false);
+    const matchId = String(payload.matchId || '').trim();
+    const selectedNames = Array.isArray(payload.selectedNames)
+      ? payload.selectedNames.map(s => String(s || '').trim()).filter(Boolean)
+      : [];
+    if (!matchId) throw new Error('ไม่พบรหัสแมตช์');
+
+    const matches = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+    const match = matches.find(m => String(m.Match_ID) === matchId);
+    if (!match) throw new Error('ไม่พบข้อมูลแมตช์');
+
+    const matchSheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.MATCHES);
+    if (String(matchSheet.getRange(1, 15).getValue() || '').trim() !== 'Referee_Name') {
+      matchSheet.getRange(1, 15).setValue('Referee_Name');
+    }
+
+    let finalNames = [];
+    if (user.isHostAdmin) {
+      finalNames = Array.from(new Set(selectedNames));
+    } else {
+      const allRefs = readSheetAsObjects_(SHEET_NAMES.REFEREES);
+      const mySchoolRefNames = new Set(
+        allRefs.filter(r => String(r.School_Name).trim() === user.schoolName).map(r => String(r.Full_Name).trim())
+      );
+      const matchSport = String(match.Sport || '').trim();
+      const allowedSelected = selectedNames.filter(name => {
+        const refObj = allRefs.find(r =>
+          String(r.Full_Name).trim() === name && String(r.School_Name).trim() === user.schoolName
+        );
+        if (!refObj) return false;
+        const sports = String(refObj.Sport || '').split(',').map(s => s.trim()).filter(Boolean);
+        return sports.includes(matchSport);
+      });
+      const existingNames = String(match.Referee_Name || '').split(',').map(s => s.trim()).filter(Boolean);
+      const otherSchoolNames = existingNames.filter(name => !mySchoolRefNames.has(name));
+      finalNames = Array.from(new Set([...otherSchoolNames, ...allowedSelected]));
+    }
+
+    matchSheet.getRange(match._rowIndex, 15).setValue(finalNames.join(', '));
+    return {
+      success: true,
+      message: 'บันทึกการลงชื่อกรรมการประจำแมตช์เรียบร้อยแล้ว',
+      refereeName: finalNames.join(', ')
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
 }
 
 /**
