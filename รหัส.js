@@ -4,8 +4,8 @@
  */
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
-const APP_VERSION = 'v4.0';
-const APP_BUILD = '4.0.2';
+const APP_VERSION = 'v4.0 (Full Field & Track 4-Lane Edition)';
+const APP_BUILD = '4.0.3';
 const APP_LAST_UPDATED = '18 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';
@@ -128,6 +128,7 @@ const API_WHITELIST_ = {
   updateMatchSchoolReferees: (p, auth) => updateMatchSchoolReferees(p, auth),
   updateMatchSchedule: (m, auth) => updateMatchSchedule(m, auth),
   recordMatchScore: (s, auth) => recordMatchScore(s, auth),
+  recordTrackHeatResult: (p, auth) => recordTrackHeatResult(p, auth),
   saveMedalsResult: (m, auth) => saveMedalsResult(m, auth),
   saveCertTemplate: (c, auth) => saveCertTemplate(c, auth),
   deleteCertTemplate: (id, auth) => deleteCertTemplate(id, auth),
@@ -573,6 +574,13 @@ function verifyAuth_(auth, requireAdmin) {
  */
 function getDefaultChangelogText_() {
   return [
+    'v4.0 (Full Field & Track 4-Lane Edition) — 18 ธ.ค. 2569',
+    '• กรีฑาลู่วิ่ง 4 ลู่ (4-Lane Track): สุ่มจัดฮีทคัดเลือก/รอบชิงอัตโนมัติ (<=4 ทีมชิงทันที, 5-8 ทีมแบ่ง 2 ฮีท+ชิง, 9 ทีมแบ่ง 3 ฮีทคัดชิงหรือจับเวลารวม), กรอกอันดับ 1-4 & เวลา พร้อมส่งเข้าชิงและซิงก์เหรียญอัตโนมัติ + แชร์ภาพ 1080x1080',
+    '• จับคู่แข่งขันเอง & สุ่มสายไม่ลบกรรมการ: เพิ่มฟอร์มสร้างแมตช์เอง, ลบรายคู่, คงชื่อกรรมการเดิมเมื่อสุ่มสายใหม่ และเรียงแมตช์รอแข่งขึ้นบนสุด + มุมมองสรุปผลรายการ',
+    '• กรรมการหลายกีฬา & ลงชื่อกรรมการในแมตช์: กรรมการ 1 คนตัดสินได้หลายกีฬา และโรงเรียนติ๊กเลือกกรรมการตนเองผูกเข้าแมตช์ได้เอง + ปุ่มโทรโค้ชทุกโรงเรียนที่ Login',
+    '• เปลี่ยนตัวนักกีฬา 2 โหมด & Master Lists: โหมดแก้คำผิด vs เปลี่ยนตัวสำรอง (ได้เกียรติบัตรทั้งคนเก่า-คนใหม่), หน้าข้อมูลหลัก Master Lists + Cascading Dropdown 2 ช่อง + โควต้า 0 + คำศัพท์เบอร์เสื้อ/รายการกีฬา',
+    '• Dual-Mode ความเร็วสูง: เปิดใช้งานได้ทั้ง Google Apps Script และ GitHub Pages (github.io) พร้อมโหลดหน้าแรกรอบเดียวติด',
+    '',
     'v3.9 (Mobile Field & Speed Edition) — 15 ธ.ค. 2569',
     '• CacheService & Lazy Load + Snapshot: โหลดหน้าแรกไวขึ้นมาก ลดปัญหาข้อมูลหายเมื่อเข้าพร้อมกัน พร้อม Auto-Retry',
     '• แยกเมนู Guest: แสดง [🏆 เหรียญรางวัล] | [📅 ตารางแข่ง] | [⚔️ ผลแข่ง] ชัดเจนทั้งคอมและมือถือ',
@@ -2022,26 +2030,26 @@ function addStandardAthleticsQuotas(auth) {
     }
 
     const standard20 = [
-      ['วิ่ง 80 เมตร', 'ช่วงชั้นที่ 1 ชาย', 1, 2, 'ชิงชนะเลิศ', 1, 'TRUE'],
-      ['วิ่ง 80 เมตร', 'ช่วงชั้นที่ 1 หญิง', 1, 2, 'ชิงชนะเลิศ', 2, 'TRUE'],
-      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 2 ชาย', 1, 2, 'ชิงชนะเลิศ', 3, 'TRUE'],
-      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 2 หญิง', 1, 2, 'ชิงชนะเลิศ', 4, 'TRUE'],
-      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'ชิงชนะเลิศ', 5, 'TRUE'],
-      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'ชิงชนะเลิศ', 6, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 1 ชาย', 4, 6, 'ชิงชนะเลิศ', 7, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 1 หญิง', 4, 6, 'ชิงชนะเลิศ', 8, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 2 ชาย', 4, 6, 'ชิงชนะเลิศ', 9, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 2 หญิง', 4, 6, 'ชิงชนะเลิศ', 10, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 3 ชาย', 4, 6, 'ชิงชนะเลิศ', 11, 'TRUE'],
-      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 3 หญิง', 4, 6, 'ชิงชนะเลิศ', 12, 'TRUE'],
-      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 2 ชาย', 1, 2, 'ชิงชนะเลิศ', 13, 'TRUE'],
-      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 2 หญิง', 1, 2, 'ชิงชนะเลิศ', 14, 'TRUE'],
-      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'ชิงชนะเลิศ', 15, 'TRUE'],
-      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'ชิงชนะเลิศ', 16, 'TRUE'],
-      ['วิ่ง 4x200 เมตร', 'ช่วงชั้นที่ 3 ชาย', 4, 6, 'ชิงชนะเลิศ', 17, 'TRUE'],
-      ['วิ่ง 4x200 เมตร', 'ช่วงชั้นที่ 3 หญิง', 4, 6, 'ชิงชนะเลิศ', 18, 'TRUE'],
-      ['วิ่ง 400 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'ชิงชนะเลิศ', 19, 'TRUE'],
-      ['วิ่ง 400 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'ชิงชนะเลิศ', 20, 'TRUE']
+      ['วิ่ง 80 เมตร', 'ช่วงชั้นที่ 1 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 1, 'TRUE'],
+      ['วิ่ง 80 เมตร', 'ช่วงชั้นที่ 1 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 2, 'TRUE'],
+      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 2 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 3, 'TRUE'],
+      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 2 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 4, 'TRUE'],
+      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 5, 'TRUE'],
+      ['วิ่ง 100 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 6, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 1 ชาย', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 7, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 1 หญิง', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 8, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 2 ชาย', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 9, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 2 หญิง', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 10, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 3 ชาย', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 11, 'TRUE'],
+      ['วิ่ง 4x100 เมตร', 'ช่วงชั้นที่ 3 หญิง', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 12, 'TRUE'],
+      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 2 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 13, 'TRUE'],
+      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 2 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 14, 'TRUE'],
+      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 15, 'TRUE'],
+      ['วิ่ง 200 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 16, 'TRUE'],
+      ['วิ่ง 4x200 เมตร', 'ช่วงชั้นที่ 3 ชาย', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 17, 'TRUE'],
+      ['วิ่ง 4x200 เมตร', 'ช่วงชั้นที่ 3 หญิง', 4, 6, 'กรีฑาลู่วิ่ง 4 ลู่', 18, 'TRUE'],
+      ['วิ่ง 400 เมตร', 'ช่วงชั้นที่ 3 ชาย', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 19, 'TRUE'],
+      ['วิ่ง 400 เมตร', 'ช่วงชั้นที่ 3 หญิง', 1, 2, 'กรีฑาลู่วิ่ง 4 ลู่', 20, 'TRUE']
     ];
 
     const existing = readSheetAsObjects_(SHEET_NAMES.QUOTA);
@@ -2315,6 +2323,36 @@ function generateBracketDraw(params, auth) {
             newRows.push([`M-${baseNum}-${seq}`, sport, category, `คู่ที่ ${seq++} • รอบชิงอันดับ 3`, startDateTime, venue, 'ผู้แพ้ คู่รองฯ 1', 'ผู้แพ้ คู่รองฯ 2', '', '', '', '', '', 'รอแข่งขัน']);
           }
           newRows.push([`M-${baseNum}-${seq}`, sport, category, `คู่ที่ ${seq++} • รอบชิงชนะเลิศ${finalSuffix}`, startDateTime, venue, 'ผู้ชนะ คู่รองฯ 1', 'ผู้ชนะ คู่รองฯ 2', '', '', '', '', '', 'รอแข่งขัน']);
+        }
+      }
+    } else if (format === 'กรีฑาลู่วิ่ง 4 ลู่') {
+      const track9Mode = String(params.track9Mode || 'final');
+      const makeTrackRow = (roundLabel, lanesArr, mode) => {
+        const matchId = `M-${baseNum}-${seq}`;
+        const summary = 'ลู่วิ่ง 4 ลู่: ' + lanesArr.map(l => `ลู่${l.lane} ${l.school}`).join(' | ');
+        const payload = 'TRACK4:' + JSON.stringify({ mode: mode, lanes: lanesArr });
+        return [
+          matchId, sport, category, `คู่ที่ ${seq++} • ${roundLabel}`, startDateTime, venue,
+          summary, payload, '', '', '', '', '', 'รอแข่งขัน'
+        ];
+      };
+      const toLanes = arr => arr.map((sch, i) => ({ lane: i + 1, school: sch, rank: '', time: '' }));
+      if (shuffled.length <= 4) {
+        newRows.push(makeTrackRow('รอบชิงชนะเลิศ (4 ลู่)', toLanes(shuffled), 'final'));
+      } else if (shuffled.length <= 8) {
+        const h1Count = Math.ceil(shuffled.length / 2);
+        newRows.push(makeTrackRow('รอบคัดเลือก ฮีทที่ 1', toLanes(shuffled.slice(0, h1Count)), 'final'));
+        newRows.push(makeTrackRow('รอบคัดเลือก ฮีทที่ 2', toLanes(shuffled.slice(h1Count)), 'final'));
+        newRows.push(makeTrackRow('รอบชิงชนะเลิศ (4 ลู่)', toLanes(['ที่ 1 ฮีท 1', 'ที่ 1 ฮีท 2', 'ที่ 2 ฮีท 1', 'ที่ 2 ฮีท 2']), 'final'));
+      } else {
+        const h1 = shuffled.slice(0, 3);
+        const h2 = shuffled.slice(3, 6);
+        const h3 = shuffled.slice(6);
+        newRows.push(makeTrackRow('รอบคัดเลือก ฮีทที่ 1', toLanes(h1), track9Mode));
+        newRows.push(makeTrackRow('รอบคัดเลือก ฮีทที่ 2', toLanes(h2), track9Mode));
+        newRows.push(makeTrackRow('รอบคัดเลือก ฮีทที่ 3', toLanes(h3), track9Mode));
+        if (track9Mode === 'final') {
+          newRows.push(makeTrackRow('รอบชิงชนะเลิศ (4 ลู่)', toLanes(['ที่ 1 ฮีท 1', 'ที่ 1 ฮีท 2', 'ที่ 1 ฮีท 3', 'อันดับ 2 เวลาดีสุด']), 'final'));
         }
       }
     } else if (format === 'ชิงชนะเลิศ') {
@@ -2638,6 +2676,143 @@ function updateMatchSchedule(matchData, auth) {
 
     clearAppCache_();
     return { success: true, message: `อัปเดตตารางแข่งขัน ${target.Match_ID} เรียบร้อย` };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin / Host Admin: บันทึกผลกรีฑาลู่วิ่ง 4 ลู่ (อันดับ 1-4 + เวลาวินาที) พร้อมส่งเข้ารอบชิง & ซิงก์เหรียญอัตโนมัติ
+ */
+function recordTrackHeatResult(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    verifyAuth_(auth, 'host');
+    const matchId = String(payload.matchId || '').trim();
+    const lanesIn = Array.isArray(payload.lanes) ? payload.lanes : [];
+    if (!matchId || lanesIn.length === 0) throw new Error('ข้อมูลลู่วิ่งไม่ครบถ้วน');
+
+    const ss = getSpreadsheet_();
+    const matchSheet = ss.getSheetByName(SHEET_NAMES.MATCHES);
+    const allRows = readSheetAsObjects_(SHEET_NAMES.MATCHES);
+    const match = allRows.find(m => String(m.Match_ID) === matchId);
+    if (!match) throw new Error('ไม่พบข้อมูลฮีทการแข่งขัน');
+
+    let trackObj = { mode: 'final', lanes: [] };
+    const rawB = String(match.Team_B || '');
+    if (rawB.startsWith('TRACK4:')) {
+      try { trackObj = JSON.parse(rawB.slice(7)); } catch (e) { }
+    }
+
+    const cleanLanes = lanesIn.map((l, idx) => ({
+      lane: Number(l.lane) || (idx + 1),
+      school: String(l.school || '').trim(),
+      rank: l.rank !== '' && l.rank !== undefined ? Number(l.rank) : '',
+      time: String(l.time || '').trim()
+    })).filter(l => l.school);
+
+    trackObj.lanes = cleanLanes;
+    const winLane = cleanLanes.find(l => l.rank === 1);
+    const winner = winLane ? winLane.school : '';
+    const summary = 'ลู่วิ่ง 4 ลู่: ' + cleanLanes.map(l => `ลู่${l.lane} ${l.school}`).join(' | ');
+    const dt = payload.dateTime !== undefined ? String(payload.dateTime) : String(match.Date_Time || '');
+    const vn = payload.venue !== undefined ? String(payload.venue) : String(match.Venue || '');
+    const refName = payload.refereeName !== undefined ? String(payload.refereeName) : String(match.Referee_Name || '');
+
+    matchSheet.getRange(match._rowIndex, 5, 1, 2).setValues([[dt, vn]]);
+    matchSheet.getRange(match._rowIndex, 7, 1, 2).setValues([[summary, 'TRACK4:' + JSON.stringify(trackObj)]]);
+    matchSheet.getRange(match._rowIndex, 13, 1, 3).setValues([[winner, 'เสร็จสิ้น', refName]]);
+
+    const sport = String(match.Sport);
+    const category = String(match.Category);
+    const catMatches = readSheetAsObjects_(SHEET_NAMES.MATCHES)
+      .filter(m => String(m.Sport) === sport && String(m.Category) === category);
+
+    let extraMsg = '';
+    const finalMatch = catMatches.find(m => String(m.Round_Group).indexOf('รอบชิงชนะเลิศ (4 ลู่)') !== -1);
+    const heats = catMatches.filter(m => String(m.Round_Group).indexOf('รอบคัดเลือก ฮีทที่') !== -1);
+
+    if (finalMatch && heats.length > 0 && heats.every(h => String(h.Status) === 'เสร็จสิ้น')) {
+      const repl = {};
+      const rank2Candidates = [];
+      heats.forEach((h, hIdx) => {
+        const hNum = hIdx + 1;
+        const hRaw = String(h.Team_B || '');
+        if (!hRaw.startsWith('TRACK4:')) return;
+        try {
+          const hObj = JSON.parse(hRaw.slice(7));
+          const r1 = (hObj.lanes || []).find(l => Number(l.rank) === 1);
+          const r2 = (hObj.lanes || []).find(l => Number(l.rank) === 2);
+          if (r1) repl[`ที่ 1 ฮีท ${hNum}`] = r1.school;
+          if (r2) {
+            repl[`ที่ 2 ฮีท ${hNum}`] = r2.school;
+            rank2Candidates.push({ school: r2.school, time: parseFloat(r2.time) || 999999 });
+          }
+        } catch (e) { }
+      });
+      if (rank2Candidates.length > 0) {
+        rank2Candidates.sort((a, b) => a.time - b.time);
+        repl['อันดับ 2 เวลาดีสุด'] = rank2Candidates[0].school;
+      }
+
+      const fRaw = String(finalMatch.Team_B || '');
+      if (fRaw.startsWith('TRACK4:') && String(finalMatch.Status) !== 'เสร็จสิ้น') {
+        const fObj = JSON.parse(fRaw.slice(7));
+        let changed = false;
+        fObj.lanes = (fObj.lanes || []).map(l => {
+          if (repl[l.school]) {
+            changed = true;
+            return Object.assign({}, l, { school: repl[l.school] });
+          }
+          return l;
+        });
+        if (changed) {
+          const fSummary = 'ลู่วิ่ง 4 ลู่: ' + fObj.lanes.map(l => `ลู่${l.lane} ${l.school}`).join(' | ');
+          matchSheet.getRange(finalMatch._rowIndex, 7, 1, 2).setValues([[fSummary, 'TRACK4:' + JSON.stringify(fObj)]]);
+          extraMsg += ' (ส่งนักกีฬาเข้ารอบชิง 4 ลู่อัตโนมัติแล้ว!)';
+        }
+      }
+    }
+
+    if (String(match.Round_Group).indexOf('รอบชิงชนะเลิศ') !== -1) {
+      const g = (cleanLanes.find(l => l.rank === 1) || {}).school || '';
+      const s = (cleanLanes.find(l => l.rank === 2) || {}).school || '';
+      const b = (cleanLanes.find(l => l.rank === 3) || {}).school || '';
+      if (g || s || b) {
+        upsertMedalResult_(ss, sport, category, g, s, b);
+        extraMsg += ' (ซิงก์เหรียญ ทอง/เงิน/ทองแดง อัตโนมัติ!)';
+      }
+    } else if (trackObj.mode === 'timed' && heats.length > 0 && heats.every(h => String(h.Status) === 'เสร็จสิ้น')) {
+      const allRunners = [];
+      heats.forEach(h => {
+        const hRaw = String(h.Team_B || '');
+        if (!hRaw.startsWith('TRACK4:')) return;
+        try {
+          const hObj = JSON.parse(hRaw.slice(7));
+          (hObj.lanes || []).forEach(l => {
+            allRunners.push({
+              school: l.school,
+              time: parseFloat(l.time) || 999999,
+              rank: Number(l.rank) || 99
+            });
+          });
+        } catch (e) { }
+      });
+      allRunners.sort((a, b) => (a.time - b.time) || (a.rank - b.rank));
+      const g = allRunners[0] ? allRunners[0].school : '';
+      const s = allRunners[1] ? allRunners[1].school : '';
+      const b = allRunners[2] ? allRunners[2].school : '';
+      if (g || s || b) {
+        upsertMedalResult_(ss, sport, category, g, s, b);
+        extraMsg += ' (จัดอันดับเวลารวม 3 ฮีท & ซิงก์เหรียญอัตโนมัติ!)';
+      }
+    }
+
+    return { success: true, message: `บันทึกผลลู่วิ่ง ${matchId} สำเร็จ!${extraMsg}` };
   } catch (err) {
     return { success: false, message: err.message };
   } finally {

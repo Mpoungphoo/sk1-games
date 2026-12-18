@@ -2904,7 +2904,7 @@
               <div class="form-group">
                 <label class="form-label">🏷️ เลขเวอร์ชันระบบ (Version)</label>
                 <input type="text" id="adm-version" class="form-control"
-                  placeholder="v3.9 (Mobile Field & Speed Edition)">
+                  placeholder="v4.0 (Full Field & Track 4-Lane Edition)">
               </div>
               <div class="form-group">
                 <label class="form-label">📅 วันที่อัปเดตล่าสุด (Last_Updated)</label>
@@ -3086,6 +3086,7 @@
                     <option value="แบ่งสายพบกันหมด">แบ่งสายพบกันหมด (สาย A, B, C...)</option>
                     <option value="แพ้คัดออก">แพ้คัดออก (Knockout + สุ่มบาย)</option>
                     <option value="ชิงชนะเลิศ">ชิงชนะเลิศโดยตรง</option>
+                    <option value="กรีฑาลู่วิ่ง 4 ลู่">กรีฑาลู่วิ่ง 4 ลู่ (ฮีท + รอบชิง)</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -3119,11 +3120,25 @@
                     <option value="round_robin_final">แชมป์ 3 สายพบกันหมดรอบชิง (3 คู่)</option>
                   </select>
                 </div>
+                <div class="form-group">
+                  <label class="form-label">กรีฑา 4 ลู่ (กรณี 9 ทีม)</label>
+                  <select id="draw-track9-mode" class="form-control">
+                    <option value="final">คัด 4 ทีมเข้าชิงชนะเลิศ</option>
+                    <option value="timed">จับเวลารวม 3 ฮีทตัดสินเหรียญทันที</option>
+                  </select>
+                </div>
                 <div class="form-group" style="display:flex; align-items:flex-end;">
                   <label
                     style="display:flex; align-items:center; gap:0.5rem; font-size:0.86rem; cursor:pointer; padding-bottom:0.6rem;">
                     <input type="checkbox" id="draw-clear" checked> ล้างสายเดิมของรายการนี้ก่อนสุ่มใหม่
                   </label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">กรีฑา 4 ลู่ (กรณี 9 ทีม)</label>
+                  <select id="draw-track9-mode" class="form-control">
+                    <option value="final">คัด 4 ทีมเข้าชิงชนะเลิศ</option>
+                    <option value="timed">จับเวลารวม 3 ฮีทตัดสินเหรียญทันที</option>
+                  </select>
                 </div>
                 <div class="form-group" style="display:flex; align-items:flex-end;">
                   <button class="btn btn-primary" style="width:100%;" onclick="runAutoDraw()">🎲
@@ -3286,6 +3301,7 @@
                   <option value="แบ่งสายพบกันหมด">แบ่งสายพบกันหมด</option>
                   <option value="แพ้คัดออก">แพ้คัดออก</option>
                   <option value="ชิงชนะเลิศ">ชิงชนะเลิศ</option>
+                  <option value="กรีฑาลู่วิ่ง 4 ลู่">กรีฑาลู่วิ่ง 4 ลู่</option>
                 </select>
               </div>
             </div>
@@ -3397,7 +3413,7 @@
       <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
         <button type="button" class="btn btn-outline btn-sm" onclick="openManualModal()">📘 คู่มือการใช้งาน</button>
         <button type="button" id="footer-version-badge" class="version-badge" onclick="openChangelogModal()">🏷️ Version
-          v3.9 (Mobile Field &amp; Speed Edition) • อัปเดตล่าสุด: 15 ธ.ค. 2569</button>
+          v4.0 (Full Field &amp; Track 4-Lane Edition) • อัปเดตล่าสุด: 18 ธ.ค. 2569</button>
       </div>
     </footer>
   </div>
@@ -3558,6 +3574,32 @@
         <button class="btn btn-primary btn-sm" style="flex:1;" onclick="submitMatchScore()">🏆 บันทึกสกอร์ &amp;
           คำนวณแต้ม</button>
         <button class="btn btn-outline btn-sm" onclick="submitMatchScheduleOnly()">📅 บันทึกเฉพาะเวลา/สนาม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRACK 4-LANE HEAT RESULT MODAL -->
+  <div id="track-heat-modal" class="modal-overlay">
+    <div class="modal-box wide" style="max-width:640px;">
+      <div class="modal-header">
+        <h3 id="thm-title">🏃 บันทึกผลกรีฑาลู่วิ่ง 4 ลู่</h3>
+        <button class="modal-close" onclick="closeModal('track-heat-modal')">✕</button>
+      </div>
+      <input type="hidden" id="thm-match-id">
+      <div class="grid-2 mm-compact-grid" style="margin-bottom:0.5rem;">
+        <div class="form-group">
+          <label class="form-label">วัน/เวลา</label>
+          <input type="text" id="thm-datetime" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">สนามแข่งขัน</label>
+          <input type="text" id="thm-venue" class="form-control">
+        </div>
+      </div>
+      <div id="thm-lanes-container" style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.75rem;"></div>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('track-heat-modal')">ปิด</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitTrackHeatResult()">🏆 บันทึกผลลู่วิ่ง &amp; ซิงก์เหรียญ</button>
       </div>
     </div>
   </div>
@@ -3752,7 +3794,7 @@
       </div>
       <div
         style="margin-bottom:0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <span id="changelog-version-pill" class="badge badge-purple">Version v3.9 (Mobile Field &amp; Speed Edition)</span>
+        <span id="changelog-version-pill" class="badge badge-purple">Version v4.0 (Full Field &amp; Track 4-Lane Edition)</span>
         <span id="changelog-date-pill" style="font-size:0.82rem; color:var(--text-muted);">อัปเดตล่าสุด: -</span>
       </div>
       <pre id="changelog-body" class="changelog-pre"></pre>
@@ -3766,7 +3808,7 @@
         <div>
           <h3>📘 คู่มือการใช้งานระบบ SMART SPORTS AI</h3>
           <div id="manual-version-sub" style="font-size:0.82rem; color:var(--blue-primary); font-weight:600;">Version
-            v3.9 (Mobile Field &amp; Speed Edition) • อัปเดตล่าสุด: 15 ธ.ค. 2569</div>
+            v4.0 (Full Field &amp; Track 4-Lane Edition) • อัปเดตล่าสุด: 18 ธ.ค. 2569</div>
         </div>
         <button class="modal-close" onclick="closeModal('manual-modal')">✕</button>
       </div>
@@ -3780,31 +3822,30 @@
 
       <div id="manual-interactive-body">
         <div class="manual-block">
-          <h4>🖥️ หน้าจอหลัก &amp; ฟีเจอร์ใหม่ (v3.9 Mobile Field &amp; Speed Edition)</h4>
+          <h4>🖥️ หน้าจอหลัก &amp; ฟีเจอร์ใหม่ (v4.0 Full Field &amp; Track 4-Lane Edition)</h4>
           <ul>
-            <li><strong>⚡ โหลดไวด้วย CacheService + Lazy Load + Snapshot:</strong> เก็บแคชข้อมูลหน้าแรก 60 วินาที, แสดงผลทันทีจาก Snapshot และโหลดรูปเกียรติบัตรเฉพาะเมื่อเปิดหน้าเกียรติบัตร/Admin</li>
-            <li><strong>📅 แยกเมนูผู้ชมทั่วไป (Guest):</strong> แสดง 3 ปุ่มชัดเจน <em>[🏆 เหรียญรางวัล]</em> | <em>[📅 ตารางแข่ง]</em> | <em>[⚔️ ผลแข่ง]</em> (แยกคู่รอแข่งกับผลแข่งและตารางคะแนนสาย)</li>
-            <li><strong>🖼️ แชร์รูปผลแข่งตามชนิดกีฬา (1080×1080 px):</strong> กด <strong>📤 แชร์ผล</strong> เพื่อสร้างการ์ดกราฟิกตามกีฬา บันทึก PNG, <strong>📋 คัดลอกรูป</strong>, <strong>📲 แชร์แอป</strong>, <strong>💬 LINE</strong> และ <strong>📘 Facebook</strong></li>
-            <li><strong>🌙 โหมดมืด/สว่าง &amp; ชื่ออ่านง่าย:</strong> สลับโหมดบน Top Bar ได้ทั้งคอมและมือถือ (พิมพ์ A4 พื้นขาวเสมอ), ตัดคำนำหน้าชื่อโรงเรียน/บุคคลบน UI และแสดง <strong>⚖️ กรรมการ</strong> + ปุ่ม <strong>📞 โทร</strong> ในทำเนียบกรรมการเมื่อ Login</li>
+            <li><strong>⚡ ลิงก์ความเร็วสูง GitHub Pages (github.io) &amp; โหลดรอบเดียวติด:</strong> ใช้งานได้ทั้งลิงก์ Google Apps Script เดิมและ GitHub Pages พร้อม CacheService + Snapshot โหลดทันทีในรอบเดียว</li>
+            <li><strong>🏃 กรีฑาลู่วิ่ง 4 ลู่ (4-Lane Track):</strong> แสดงการ์ดลู่วิ่ง 4 ช่อง (2×2) พร้อมป้ายอันดับ 🥇🥈🥉 และเวลา, มุมมองสลับ <em>[🗂️ การ์ดแข่งขัน]</em> | <em>[📋 สรุปผลรายการ]</em>, เรียงคู่รอแข่งขึ้นบนสุด และแชร์ภาพ 1080×1080</li>
+            <li><strong>🏫 โรงเรียนลงชื่อกรรมการ &amp; 📞 โทรโค้ช:</strong> กรรมการ 1 คนตัดสินได้หลายกีฬา, โรงเรียนกด <strong>⚖️ ลงชื่อกรรมการ</strong> เฉพาะสังกัดตนเองเข้าแมตช์ได้เอง และทุกบัญชีที่ Login กด <strong>📞 โทรโค้ช</strong> ได้ทันที</li>
+            <li><strong>🔄 เปลี่ยนตัวนักกีฬา 2 โหมด &amp; คำศัพท์มาตรฐาน:</strong> ใช้คำว่า <strong>เบอร์เสื้อ</strong> และ <strong>รายการกีฬา</strong> (รองรับโควต้า 0 = ไม่จำกัด/รอกำหนด) พร้อมโหมดแก้คำผิด vs เปลี่ยนตัวสำรอง (ได้เกียรติบัตรทั้งคนเก่า-คนใหม่)</li>
           </ul>
         </div>
 
         <div class="manual-block">
           <h4>🏫 คู่มือสำหรับตัวแทน 9 โรงเรียน (School User)</h4>
           <ol>
-            <li><strong>📥 นำเข้ารายชื่อแบบกลุ่ม (Bulk Import):</strong> ในแท็บ <strong>📝 ลงทะเบียน</strong> กด <strong>📥 นำเข้ารายชื่อจาก Excel</strong> เลือกดาวน์โหลดแม่แบบ <code>.csv</code> อัปโหลดกลับ หรือ <strong>Copy &amp; Paste</strong> ตารางจาก Excel ได้ทันที</li>
-            <li><strong>⚔️ แมตช์แข่ง &amp; การ์ด 2 คอลัมน์:</strong> ดูสถานะ <strong>✅ ส่งรายชื่อแล้ว</strong> / <strong>⚠️ ยังไม่ส่งรายชื่อ</strong>, แชร์รูปผลแข่ง และกด <strong>🔄 เปลี่ยนตัวนักกีฬา</strong> บนการ์ดแมตช์ (เมื่อได้รับสิทธิ์ <em>แก้หน้างาน</em>)</li>
-            <li><strong>📥 ส่งออกรายงาน &amp; Excel 3 ชีต:</strong> กด <strong>📗 Excel ตารางรวมผลคะแนนแยกประเภท (.xls)</strong> ได้ทั้ง <em>สรุปเหรียญและคะแนนรวม (5/3/1)</em>, <em>ตารางคะแนนแบ่งสาย</em> และ <em>ผลแข่งขันรายคู่</em></li>
-            <li><strong>🏅 เกียรติบัตรออนไลน์:</strong> พิมพ์เกียรติบัตร A4 แนวนอนรายคน หรือพิมพ์ทั้งหมดรวดเดียว (ดึงชื่อเต็มราชการอัตโนมัติ)</li>
+            <li><strong>📝 ลงทะเบียน &amp; Bulk Import (Cascading 2 ช่อง):</strong> เลือก <em>[1. ชนิดกีฬา]</em> → <em>[2. ประเภท/รุ่น]</em>, กรอก <strong>เบอร์เสื้อ</strong>, เพิ่มกรรมการหลายกีฬา และนำเข้าจาก Excel/CSV หรือ Copy &amp; Paste</li>
+            <li><strong>⚖️ แมตช์แข่ง &amp; เปลี่ยนตัวหน้างาน:</strong> กด <strong>⚖️ ลงชื่อกรรมการ</strong> ผูกกรรมการโรงเรียนเข้าแมตช์, กด <strong>📞 โทรโค้ช</strong> และกด <strong>🔄 เปลี่ยนตัวนักกีฬา</strong> (เลือกโหมดแก้คำผิด หรือโหมดเปลี่ยนตัวสำรอง)</li>
+            <li><strong>📥 ส่งออกรายงาน &amp; 🏅 เกียรติบัตร:</strong> ส่งออก PDF A4 / CSV / <strong>📗 Excel 3 ชีต</strong> และพิมพ์เกียรติบัตร (ดึงครบทั้งนักกีฬาเดิมและตัวสำรองที่เปลี่ยนลง)</li>
           </ol>
         </div>
 
         <div class="manual-block">
           <h4>👑 คู่มือสำหรับ Super Admin &amp; โรงเรียนเจ้าภาพ (Host Admin)</h4>
           <ul>
-            <li><strong>👑 บทบาทโรงเรียนเจ้าภาพ (Host Admin):</strong> Super Admin ตั้งค่า <strong>[👑 เจ้าภาพ: ON/OFF]</strong> ได้ใน <em>จัดการผู้ใช้</em> เพื่อให้โรงเรียนเจ้าภาพช่วยจัดสาย บันทึกสกอร์ เลือกกรรมการ บันทึกเหรียญ จัดการโควต้า แก้ข่าวสาร งบอาหาร และส่งออกรายงานรวม 9 โรงเรียนได้ (แต่ล็อกสิทธิ์บัญชีผู้ใช้ รหัสผ่าน รับสมัครหลัก เกียรติบัตรหลัก และล้างระบบไว้เฉพาะ Super Admin)</li>
-            <li><strong>🎲 จัดสายแบ่งกลุ่ม 2–3–4 สาย &amp; Auto-Advance:</strong> เลือกจำนวนสาย (2/3/4 สาย), ชิงที่ 3 หรือทองแดงร่วม และกติกา 3 สาย ระบบสร้างคู่ต่อเนื่องถึงรอบรองฯ/ชิงฯ และส่งชื่อทีมจริงเข้ารอบถัดไป + ซิงก์เหรียญอัตโนมัติเมื่อกรอกสกอร์ครบ</li>
-            <li><strong>⚖️ กรรมการผูกแมตช์ &amp; 🏃 กรีฑา 20 รายการ:</strong> ติ๊กเลือกกรรมการตามชนิดกีฬาใน Modal บันทึกผล และกด <strong>🏃 เพิ่มรายการกรีฑา 20 รายการ</strong> ใน <em>โควต้ากีฬา</em> พร้อมเลื่อนลำดับ ⬆️⬇️ และเปิด/ปิดรายการได้ทันที</li>
+            <li><strong>🗂️ ข้อมูลหลัก (Master Lists):</strong> จัดการชนิดกีฬา, รุ่นอายุ และตำแหน่งกรรมการใน <em>ข้อมูลหลัก</em> เพื่อใช้เป็น Dropdown ป้องกันการพิมพ์ผิดทั้งระบบ</li>
+            <li><strong>🏃 จัดสายกรีฑา 4 ลู่ &amp; ➕ จับคู่แข่งขันเอง:</strong> สุ่มจัดฮีท 4 ลู่อัตโนมัติ (≤4 ทีมชิงทันที, 5-8 ทีม 2 ฮีท+ชิง, 9 ทีม 3 ฮีทคัดชิงหรือจับเวลารวม) กรอกอันดับ 1-4 + เวลา ส่งเข้าชิงและซิงก์เหรียญอัตโนมัติ หรือเพิ่ม/ลบแมตช์เอง (สุ่มสายใหม่ไม่ลบชื่อกรรมการเดิม)</li>
+            <li><strong>💾 สำรองฐานข้อมูล &amp; Host Admin:</strong> กด <strong>💾 สำรองฐานข้อมูลทันที</strong> (เข้า Drive <code>99_สำรองฐานข้อมูล_Backup</code> สิทธิ์ PRIVATE) และแต่งตั้งโรงเรียนเจ้าภาพช่วยบริหารจัดการได้</li>
           </ul>
         </div>
       </div>
@@ -3868,7 +3909,7 @@
 
   <script>
     let appData = {
-      config: { Registration_Open: true, Urgent_News: '', Rules_PDF_Url: '', Map_PDF_Url: '', Version: 'v3.9 (Mobile Field & Speed Edition)', Last_Updated: '15 ธ.ค. 2569', Changelog_Text: '', Manual_PDF_Url: '' },
+      config: { Registration_Open: true, Urgent_News: '', Rules_PDF_Url: '', Map_PDF_Url: '', Version: 'v4.0 (Full Field & Track 4-Lane Edition)', Last_Updated: '18 ธ.ค. 2569', Changelog_Text: '', Manual_PDF_Url: '' },
       quotas: [],
       athletes: [],
       matches: [],
@@ -4476,7 +4517,7 @@
       navPill.textContent = isOpen ? '🟢 เปิดรับสมัคร' : '🔴 ปิดรับสมัคร';
 
       const buildTag = appData.appBuild ? ` • Build ${appData.appBuild}` : '';
-      const verText = `🏷️ Version ${cfg.Version || 'v3.9 (Mobile Field & Speed Edition)'}${buildTag} • อัปเดตล่าสุด: ${cfg.Last_Updated || '-'}`;
+      const verText = `🏷️ Version ${cfg.Version || 'v4.0 (Full Field & Track 4-Lane Edition)'}${buildTag} • อัปเดตล่าสุด: ${cfg.Last_Updated || '-'}`;
       const footVer = document.getElementById('footer-version-badge');
       if (footVer) footVer.textContent = verText;
 
@@ -5302,6 +5343,25 @@
     }
 
     // TAB 2: BRACKETS & SCHEDULE
+    function parseTrack4Data(m) {
+      const raw = String((m && m.teamB) || '');
+      if (!raw.startsWith('TRACK4:')) return null;
+      try {
+        const obj = JSON.parse(raw.slice(7));
+        if (obj && Array.isArray(obj.lanes)) return obj;
+      } catch (e) { }
+      return null;
+    }
+
+    function formatTrackRankBadge(rank) {
+      const r = Number(rank);
+      if (r === 1) return '<span class="badge badge-amber">🥇 ที่ 1</span>';
+      if (r === 2) return '<span class="badge badge-cyan">🥈 ที่ 2</span>';
+      if (r === 3) return '<span class="badge badge-purple">🥉 ที่ 3</span>';
+      if (r >= 4) return `<span class="badge badge-muted">อันดับ ${r}</span>`;
+      return '';
+    }
+
     let bracketViewMode = 'cards';
     function setBracketViewMode(mode) {
       bracketViewMode = mode === 'list' ? 'list' : 'cards';
@@ -5427,16 +5487,26 @@
       if (bracketViewMode === 'list') {
         listEl.className = '';
         listEl.innerHTML = `<div style="display:flex; flex-direction:column; gap:0.45rem;">` + matches.map(m => {
-          const sc = (m.scoreA !== '' && m.scoreB !== '') ? `${m.scoreA} : ${m.scoreB}` : 'VS';
+          const t4 = parseTrack4Data(m);
           const statusCls = m.status === 'เสร็จสิ้น' ? 'badge-green' : m.status === 'ชนะบาย' ? 'badge-purple' : 'badge-amber';
-          return `<div class="m-card" style="padding:0.65rem 0.85rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
-              <div style="font-size:0.88rem;">
-                <strong>${escapeHtml(m.sport)} (${escapeHtml(m.category)})</strong> • <span style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</span>
+          let bodyHtml = '';
+          if (t4) {
+            const laneStr = t4.lanes.map(l => {
+              const rIcon = l.rank == 1 ? '🥇' : l.rank == 2 ? '🥈' : l.rank == 3 ? '🥉' : (l.rank ? `#${l.rank}` : '');
+              const tStr = l.time ? ` ${l.time}s` : '';
+              return `ลู่${l.lane} ${escapeHtml(formatShortSchoolName(l.school))}${rIcon ? ' ' + rIcon : ''}${escapeHtml(tStr)}`;
+            }).join(' • ');
+            bodyHtml = `<strong>${escapeHtml(m.sport)} (${escapeHtml(m.category)})</strong> • <span style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</span> &nbsp;|&nbsp; ${laneStr}`;
+          } else {
+            const sc = (m.scoreA !== '' && m.scoreB !== '') ? `${m.scoreA} : ${m.scoreB}` : 'VS';
+            bodyHtml = `<strong>${escapeHtml(m.sport)} (${escapeHtml(m.category)})</strong> • <span style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</span>
                 &nbsp;|&nbsp; <strong>${escapeHtml(formatShortSchoolName(m.teamA))}</strong>
                 <span style="padding:0.1rem 0.45rem; border-radius:6px; background:var(--blue-soft); color:var(--blue-dark); font-weight:700; margin:0 0.25rem;">${sc}</span>
-                <strong>${escapeHtml(formatShortSchoolName(m.teamB))}</strong>
-              </div>
+                <strong>${escapeHtml(formatShortSchoolName(m.teamB))}</strong>`;
+          }
+          return `<div class="m-card" style="padding:0.65rem 0.85rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <div style="font-size:0.88rem;">${bodyHtml}</div>
               <div style="display:flex; align-items:center; gap:0.35rem;">
                 <span style="font-size:0.78rem; color:var(--text-muted);">🕒 ${escapeHtml(m.dateTime || '-')}</span>
                 <span class="badge ${statusCls}">${escapeHtml(m.status)}</span>
@@ -5461,20 +5531,34 @@
         const refDisplay = m.refereeName
           ? `⚖️ กรรมการ: ${escapeHtml(m.refereeName.split(',').map(s => formatShortPersonName(s.trim())).filter(Boolean).join(', '))}`
           : '⚖️ รอระบุกรรมการ';
-        const canReplaceA = m.teamA && !m.teamA.includes('BYE') && canOnsiteEditSchool(m.teamA);
-        const canReplaceB = m.teamB && !m.teamB.includes('BYE') && canOnsiteEditSchool(m.teamB);
+        const t4 = parseTrack4Data(m);
+        const canReplaceA = !t4 && m.teamA && !m.teamA.includes('BYE') && canOnsiteEditSchool(m.teamA);
+        const canReplaceB = !t4 && m.teamB && !m.teamB.includes('BYE') && canOnsiteEditSchool(m.teamB);
         const canReplaceAny = canReplaceA || canReplaceB;
+
+        const mainBody = t4
+          ? `<div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.45rem; margin:0.4rem 0;">
+              ${t4.lanes.map(l => `<div style="border:1px solid var(--border-light); border-radius:10px; padding:0.45rem 0.6rem; background:var(--bg-subtle);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.25rem; margin-bottom:0.15rem;">
+                  <span style="font-size:0.74rem; font-weight:700; color:var(--blue-primary);">ลู่ ${l.lane}</span>
+                  ${formatTrackRankBadge(l.rank)}
+                </div>
+                <div style="font-weight:700; font-size:0.86rem; color:var(--text-main);">${escapeHtml(formatShortSchoolName(l.school))}</div>
+                ${l.time ? `<div style="font-size:0.74rem; color:var(--text-muted);">⏱️ ${escapeHtml(l.time)} วินาที</div>` : ''}
+              </div>`).join('')}
+            </div>`
+          : `<div class="match-teams">
+              <div class="team-box left ${winA}"><span class="m-team-name">${escapeHtml(formatShortSchoolName(m.teamA))}</span><span class="m-team-score">${m.scoreA !== '' ? m.scoreA : '-'}</span></div>
+              <div class="score-box">${scoreText}</div>
+              <div class="team-box right ${winB}"><span class="m-team-name">${escapeHtml(formatShortSchoolName(m.teamB))}</span><span class="m-team-score">${m.scoreB !== '' ? m.scoreB : '-'}</span></div>
+            </div>`;
 
         return `<div class="match-card">
         <div class="match-meta">
           <span><strong style="color:var(--blue-dark);">${escapeHtml(m.sport)}</strong> (${escapeHtml(m.category)}) • ${escapeHtml(m.roundGroup)}</span>
           ${statusBadge}
         </div>
-        <div class="match-teams">
-          <div class="team-box left ${winA}"><span class="m-team-name">${escapeHtml(formatShortSchoolName(m.teamA))}</span><span class="m-team-score">${m.scoreA !== '' ? m.scoreA : '-'}</span></div>
-          <div class="score-box">${scoreText}</div>
-          <div class="team-box right ${winB}"><span class="m-team-name">${escapeHtml(formatShortSchoolName(m.teamB))}</span><span class="m-team-score">${m.scoreB !== '' ? m.scoreB : '-'}</span></div>
-        </div>
+        ${mainBody}
         <div class="match-meta" style="margin-top:0.55rem; margin-bottom:0; padding-top:0.55rem; border-top:1px solid var(--border-light);">
           <span>🕒 ${escapeHtml(m.dateTime || '-')} | 📍 ${escapeHtml(m.venue || '-')}<br>${refDisplay}</span>
           <div class="match-field-actions" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
@@ -5577,25 +5661,43 @@
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      const scoreA = m.scoreA !== '' ? String(m.scoreA) : '-';
-      const scoreB = m.scoreB !== '' ? String(m.scoreB) : '-';
+      const t4 = parseTrack4Data(m);
+      if (t4) {
+        const sortedLanes = t4.lanes.slice().sort((a, b) => (Number(a.rank) || 99) - (Number(b.rank) || 99) || a.lane - b.lane);
+        sortedLanes.slice(0, 4).forEach((l, idx) => {
+          const y = 485 + (idx * 78);
+          const rIcon = l.rank == 1 ? '🥇' : l.rank == 2 ? '🥈' : l.rank == 3 ? '🥉' : (l.rank ? `#${l.rank}` : `ลู่ ${l.lane}`);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = l.rank == 1 ? '#fde047' : '#ffffff';
+          ctx.font = 'bold 34px Prompt, sans-serif';
+          ctx.fillText(`${rIcon} ลู่ ${l.lane}  ${formatShortSchoolName(l.school)}`, 125, y);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = theme.accent;
+          ctx.font = 'bold 30px Prompt, sans-serif';
+          ctx.fillText(l.time ? `${l.time} วิ.` : (l.rank ? `อันดับ ${l.rank}` : '-'), W - 125, y);
+        });
+        ctx.textAlign = 'center';
+      } else {
+        const scoreA = m.scoreA !== '' ? String(m.scoreA) : '-';
+        const scoreB = m.scoreB !== '' ? String(m.scoreB) : '-';
 
-      ctx.fillStyle = '#ffffff';
-      fitCanvasText(ctx, formatShortSchoolName(m.teamA), 295, 515, 360, 38, 22);
-      fitCanvasText(ctx, formatShortSchoolName(m.teamB), 785, 515, 360, 38, 22);
+        ctx.fillStyle = '#ffffff';
+        fitCanvasText(ctx, formatShortSchoolName(m.teamA), 295, 515, 360, 38, 22);
+        fitCanvasText(ctx, formatShortSchoolName(m.teamB), 785, 515, 360, 38, 22);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.font = 'bold 26px Prompt, sans-serif';
-      ctx.fillText('VS', W / 2, 512);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = 'bold 26px Prompt, sans-serif';
+        ctx.fillText('VS', W / 2, 512);
 
-      ctx.fillStyle = theme.accent;
-      ctx.font = 'bold 132px Prompt, sans-serif';
-      ctx.fillText(`${scoreA} : ${scoreB}`, W / 2, 668);
+        ctx.fillStyle = theme.accent;
+        ctx.font = 'bold 132px Prompt, sans-serif';
+        ctx.fillText(`${scoreA} : ${scoreB}`, W / 2, 668);
 
-      if (m.winner) {
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 30px Prompt, sans-serif';
-        ctx.fillText(`🏆 ผู้ชนะ: ${formatShortSchoolName(m.winner)}`, W / 2, 756);
+        if (m.winner) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 30px Prompt, sans-serif';
+          ctx.fillText(`🏆 ผู้ชนะ: ${formatShortSchoolName(m.winner)}`, W / 2, 756);
+        }
       }
 
       ctx.fillStyle = '#f8fafc';
@@ -5668,7 +5770,11 @@
       const scoreLine = (m.scoreA !== '' && m.scoreB !== '') ? `${m.scoreA} : ${m.scoreB}` : 'รอแข่งขัน';
       const winnerLine = m.winner ? `\n🏆 ผู้ชนะ: ${m.winner}` : '';
       const refLine = m.refereeName ? `\n⚖️ กรรมการ: ${m.refereeName}` : '';
-      const shareText = `⚡ SMART SPORTS AI\n🏅 ${m.sport} (${m.category}) • ${m.roundGroup}\n⚔️ ${m.teamA} [${scoreLine}] ${m.teamB}${winnerLine}${refLine}\n🕒 ${m.dateTime || '-'} | 📍 ${m.venue || '-'}\nสถานะ: ${m.status}`;
+      const t4 = parseTrack4Data(m);
+      const matchSummary = t4
+        ? t4.lanes.map(l => `ลู่${l.lane}:${formatShortSchoolName(l.school)}${l.rank ? '(#' + l.rank + ')' : ''}`).join(' | ')
+        : `${m.teamA} [${scoreLine}] ${m.teamB}`;
+      const shareText = `⚡ SMART SPORTS AI\n🏅 ${m.sport} (${m.category}) • ${m.roundGroup}\n⚔️ ${matchSummary}${winnerLine}${refLine}\n🕒 ${m.dateTime || '-'} | 📍 ${m.venue || '-'}\nสถานะ: ${m.status}`;
       lastShareResultText = shareText;
 
       const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -7558,11 +7664,15 @@
     </tr></thead><tbody>`;
       let mMobHtml = `<div class="mobile-card-list">`;
       appData.matches.forEach(m => {
+        const t4 = parseTrack4Data(m);
         const sc = m.scoreA !== '' ? `${m.scoreA} - ${m.scoreB}` : '-';
+        const vsLabel = t4
+          ? t4.lanes.map(l => `ลู่${l.lane} ${escapeHtml(formatShortSchoolName(l.school))}${l.rank ? ' (#' + l.rank + ')' : ''}`).join(' • ')
+          : `${escapeHtml(formatShortSchoolName(m.teamA))} <strong>vs</strong> ${escapeHtml(formatShortSchoolName(m.teamB))}`;
         mHtml += `<tr>
         <td><span class="badge badge-cyan">${escapeHtml(m.matchId)}</span></td>
         <td><strong>${escapeHtml(m.sport)}</strong> (${escapeHtml(m.category)})<br><small style="color:var(--text-muted);">${escapeHtml(m.roundGroup)}</small></td>
-        <td>${escapeHtml(formatShortSchoolName(m.teamA))} <strong>vs</strong> ${escapeHtml(formatShortSchoolName(m.teamB))}</td>
+        <td>${vsLabel}</td>
         <td>${escapeHtml(m.dateTime)}<br><small style="color:var(--text-muted);">${escapeHtml(m.venue)}</small>${m.refereeName ? `<br><small style="color:var(--blue-primary);">⚖️ ${escapeHtml(m.refereeName.split(',').map(s => formatShortPersonName(s.trim())).filter(Boolean).join(', '))}</small>` : ''}</td>
         <td><strong>${sc}</strong><br><small>${escapeHtml(m.status)}</small></td>
         <td>
@@ -8007,6 +8117,7 @@
         groupCount: Number(document.getElementById('draw-group-count')?.value) || 0,
         thirdPlaceMode: document.getElementById('draw-third-mode')?.value || 'match',
         threeGroupRule: document.getElementById('draw-three-rule')?.value || 'best_second',
+        track9Mode: document.getElementById('draw-track9-mode')?.value || 'final',
         clearExisting: document.getElementById('draw-clear').checked
       };
 
@@ -8041,6 +8152,10 @@
     function openMatchModal(matchId) {
       const m = appData.matches.find(x => x.matchId === matchId);
       if (!m) return;
+      if (parseTrack4Data(m)) {
+        openTrackHeatModal(matchId);
+        return;
+      }
       document.getElementById('mm-match-id').value = m.matchId;
       document.getElementById('match-modal-title').textContent = `📝 คู่ ${m.matchId}: ${m.sport} (${m.category})`;
       document.getElementById('mm-round').value = m.roundGroup;
@@ -8084,6 +8199,63 @@
 
       document.getElementById('match-modal').classList.add('open');
       syncMobileDockVisibility();
+    }
+
+    function openTrackHeatModal(matchId) {
+      const m = (appData.matches || []).find(x => x.matchId === matchId);
+      const t4 = parseTrack4Data(m);
+      if (!m || !t4) return;
+      document.getElementById('thm-match-id').value = m.matchId;
+      document.getElementById('thm-title').textContent = `🏃 ${m.sport} (${m.category}) • ${m.roundGroup}`;
+      document.getElementById('thm-datetime').value = m.dateTime || '';
+      document.getElementById('thm-venue').value = m.venue || '';
+      const schoolOpts = (appData.schools || []).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+      const box = document.getElementById('thm-lanes-container');
+      box.innerHTML = `<datalist id="thm-school-list">${schoolOpts}</datalist>` + t4.lanes.map((l, idx) => `
+        <div style="display:grid; grid-template-columns:56px 1fr 82px 92px; gap:0.4rem; align-items:center; padding:0.45rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);">
+          <span style="font-weight:700; font-size:0.84rem; color:var(--blue-primary);">ลู่ ${l.lane}</span>
+          <input type="text" class="form-control thm-school" list="thm-school-list" data-lane="${l.lane}" value="${escapeHtml(l.school)}" placeholder="โรงเรียน">
+          <select class="form-control thm-rank">
+            <option value="">อันดับ</option>
+            <option value="1" ${Number(l.rank) === 1 ? 'selected' : ''}>🥇 ที่ 1</option>
+            <option value="2" ${Number(l.rank) === 2 ? 'selected' : ''}>🥈 ที่ 2</option>
+            <option value="3" ${Number(l.rank) === 3 ? 'selected' : ''}>🥉 ที่ 3</option>
+            <option value="4" ${Number(l.rank) === 4 ? 'selected' : ''}>ที่ 4</option>
+          </select>
+          <input type="text" inputmode="decimal" class="form-control thm-time" value="${escapeHtml(l.time || '')}" placeholder="เวลา (วิ.)">
+        </div>
+      `).join('');
+      document.getElementById('track-heat-modal').classList.add('open');
+      syncMobileDockVisibility();
+    }
+
+    function submitTrackHeatResult() {
+      const matchId = document.getElementById('thm-match-id').value;
+      const rows = Array.from(document.querySelectorAll('#thm-lanes-container > div'));
+      const lanes = rows.map((row, idx) => ({
+        lane: Number(row.querySelector('.thm-school')?.dataset.lane) || (idx + 1),
+        school: row.querySelector('.thm-school')?.value.trim() || '',
+        rank: row.querySelector('.thm-rank')?.value || '',
+        time: row.querySelector('.thm-time')?.value.trim() || ''
+      })).filter(l => l.school);
+      if (lanes.length === 0) return showToast('ไม่พบข้อมูลลู่วิ่ง', 'error');
+      showLoading('🏆 กำลังบันทึกผลลู่วิ่ง 4 ลู่...');
+      google.script.run
+        .withSuccessHandler(res => {
+          hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) {
+            closeModal('track-heat-modal');
+            loadAllData();
+          }
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .recordTrackHeatResult({
+          matchId,
+          dateTime: document.getElementById('thm-datetime').value.trim(),
+          venue: document.getElementById('thm-venue').value.trim(),
+          lanes
+        }, currentUser);
     }
 
     function collectMatchRefereesValue() {
