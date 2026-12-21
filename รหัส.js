@@ -5,7 +5,7 @@
 
 const SPREADSHEET_ID = '1qZdp6yhMoO3S2vTfQd62HVJqHQ9S5aRfkjum4dsxmbo';
 const APP_VERSION = 'v4.0 (Full Field & Track 4-Lane Edition)';
-const APP_BUILD = '4.0.3';
+const APP_BUILD = '4.0.4';
 const APP_LAST_UPDATED = '18 ธ.ค. 2569';
 const APP_CACHE_KEY_PREFIX = 'sk1_init_v39_';
 const APP_CERT_CACHE_PREFIX = 'sk1_cert_v39_';
@@ -100,6 +100,7 @@ const API_WHITELIST_ = {
   getCertTemplatesData: () => getCertTemplatesData(),
   loginUser: (u, p) => loginUser(u, p),
   saveMasterLists: (m, auth) => saveMasterLists(m, auth),
+  renameMasterListItem: (p, auth) => renameMasterListItem(p, auth),
   createDatabaseBackup: (auth) => createDatabaseBackup(auth),
   uploadPdfDocument: (b, t, c, auth) => uploadPdfDocument(b, t, c, auth),
   setMainPdfUrl: (t, u, auth) => setMainPdfUrl(t, u, auth),
@@ -398,6 +399,7 @@ function syncSystemVersionConfig() {
     'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url', 'Onsite_Edit_Schools', 'Host_Admin_Schools',
     'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
   ];
+  ensureSheetColumns_(sheet, headers.length);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
   const versionStr = APP_VERSION;
@@ -674,6 +676,14 @@ function parseJsonArrayField_(raw, fallbackArr) {
     }
   } catch (e) { }
   return fallbackArr;
+}
+
+function ensureSheetColumns_(sheet, minCols) {
+  if (!sheet) return;
+  const maxCols = sheet.getMaxColumns();
+  if (maxCols < minCols) {
+    sheet.insertColumnsAfter(maxCols, minCols - maxCols);
+  }
 }
 
 /**
@@ -1376,6 +1386,7 @@ function updateSystemConfig(configData, auth) {
       'Onsite_Edit_Schools', 'Host_Admin_Schools',
       'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
     ];
+    ensureSheetColumns_(sheet, headers.length);
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
     const regOpenVal = caller.role === 'Admin' ? !!configData.Registration_Open : !!curCfg.Registration_Open;
@@ -1425,12 +1436,12 @@ function saveMasterLists(masterData, auth) {
       'Onsite_Edit_Schools', 'Host_Admin_Schools',
       'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
     ];
+    ensureSheetColumns_(sheet, headers.length);
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
 
     const cleanArr = (arr, fallback) => {
       if (!Array.isArray(arr)) return fallback;
-      const out = Array.from(new Set(arr.map(x => String(x || '').trim()).filter(Boolean)));
-      return out.length > 0 ? out : fallback;
+      return Array.from(new Set(arr.map(x => String(x || '').trim()).filter(Boolean)));
     };
     const sports = cleanArr(masterData && masterData.sports, curCfg.Master_Sports || []);
     const categories = cleanArr(masterData && masterData.categories, curCfg.Master_Categories || []);
@@ -1462,6 +1473,119 @@ function saveMasterLists(masterData, auth) {
     return {
       success: true,
       message: 'บันทึกข้อมูลหลัก (Master Lists) เรียบร้อยแล้ว',
+      masterLists: { sports, categories, refereePositions: positions }
+    };
+  } catch (err) {
+    return { success: false, message: err.message };
+  } finally {
+    clearAppCache_();
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Super Admin / Host Admin: แก้ไขชื่อรายการใน Master Lists พร้อม Cascade Rename ทุกชีตที่เกี่ยวข้อง
+ */
+function renameMasterListItem(payload, auth) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    verifyAuth_(auth, 'host');
+    const type = String((payload && payload.type) || '').trim();
+    const oldName = String((payload && payload.oldName) || '').trim();
+    const newName = String((payload && payload.newName) || '').trim();
+
+    if (!['sports', 'categories', 'refereePositions'].includes(type)) {
+      throw new Error('ประเภทข้อมูลหลักไม่ถูกต้อง');
+    }
+    if (!oldName || !newName) throw new Error('กรุณาระบุชื่อเดิมและชื่อใหม่');
+    if (oldName === newName) throw new Error('ชื่อใหม่ต้องไม่ซ้ำกับชื่อเดิม');
+
+    const curCfg = getSystemConfigObj_();
+    const sheet = getSpreadsheet_().getSheetByName(SHEET_NAMES.CONFIG);
+    const headers = [
+      'Registration_Open', 'Urgent_News', 'Rules_PDF_Url', 'Map_PDF_Url',
+      'Version', 'Last_Updated', 'Changelog_Text', 'Manual_PDF_Url',
+      'Onsite_Edit_Schools', 'Host_Admin_Schools',
+      'Master_Sports', 'Master_Categories', 'Master_Referee_Positions'
+    ];
+    ensureSheetColumns_(sheet, headers.length);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+
+    const replaceInList = arr => Array.from(new Set(
+      (arr || []).map(x => String(x || '').trim() === oldName ? newName : String(x || '').trim()).filter(Boolean)
+    ));
+
+    const sports = type === 'sports' ? replaceInList(curCfg.Master_Sports) : (curCfg.Master_Sports || []);
+    const categories = type === 'categories' ? replaceInList(curCfg.Master_Categories) : (curCfg.Master_Categories || []);
+    const positions = type === 'refereePositions' ? replaceInList(curCfg.Master_Referee_Positions) : (curCfg.Master_Referee_Positions || []);
+
+    if (sheet.getLastRow() < 2) {
+      sheet.appendRow([
+        curCfg.Registration_Open ? 'TRUE' : 'FALSE',
+        curCfg.Urgent_News || '',
+        curCfg.Rules_PDF_Url || '',
+        curCfg.Map_PDF_Url || '',
+        curCfg.Version || APP_VERSION,
+        curCfg.Last_Updated || APP_LAST_UPDATED,
+        curCfg.Changelog_Text || getDefaultChangelogText_(),
+        curCfg.Manual_PDF_Url || '',
+        JSON.stringify(curCfg.Onsite_Edit_Schools || []),
+        JSON.stringify(curCfg.Host_Admin_Schools || []),
+        JSON.stringify(sports),
+        JSON.stringify(categories),
+        JSON.stringify(positions)
+      ]);
+    } else {
+      sheet.getRange(2, 11, 1, 3).setValues([[
+        JSON.stringify(sports),
+        JSON.stringify(categories),
+        JSON.stringify(positions)
+      ]]);
+    }
+
+    const ss = getSpreadsheet_();
+    let updatedRows = 0;
+    const renameCol = (sheetName, fieldName, colIdx) => {
+      const sh = ss.getSheetByName(sheetName);
+      if (!sh || sh.getLastRow() < 2) return;
+      readSheetAsObjects_(sheetName).forEach(r => {
+        if (String(r[fieldName] || '').trim() === oldName) {
+          sh.getRange(r._rowIndex, colIdx).setValue(newName);
+          updatedRows++;
+        }
+      });
+    };
+
+    if (type === 'sports') {
+      renameCol(SHEET_NAMES.QUOTA, 'Sport', 1);
+      renameCol(SHEET_NAMES.ATHLETES, 'Sport', 4);
+      renameCol(SHEET_NAMES.MATCHES, 'Sport', 2);
+      renameCol(SHEET_NAMES.MEDALS, 'Sport', 1);
+      const refSh = ss.getSheetByName(SHEET_NAMES.REFEREES);
+      if (refSh && refSh.getLastRow() >= 2) {
+        readSheetAsObjects_(SHEET_NAMES.REFEREES).forEach(r => {
+          const parts = String(r.Sport || '').split(',').map(s => s.trim()).filter(Boolean);
+          if (parts.includes(oldName)) {
+            const nextParts = Array.from(new Set(parts.map(s => s === oldName ? newName : s)));
+            refSh.getRange(r._rowIndex, 4).setValue(nextParts.join(', '));
+            updatedRows++;
+          }
+        });
+      }
+    } else if (type === 'categories') {
+      renameCol(SHEET_NAMES.QUOTA, 'Category', 2);
+      renameCol(SHEET_NAMES.ATHLETES, 'Category', 5);
+      renameCol(SHEET_NAMES.MATCHES, 'Category', 3);
+      renameCol(SHEET_NAMES.MEDALS, 'Category', 2);
+    } else if (type === 'refereePositions') {
+      renameCol(SHEET_NAMES.REFEREES, 'Position', 3);
+    }
+
+    return {
+      success: true,
+      message: `แก้ไข "${oldName}" เป็น "${newName}" และซิงก์ข้อมูล (${updatedRows} แถว) เรียบร้อยแล้ว`,
+      updatedRows: updatedRows,
       masterLists: { sports, categories, refereePositions: positions }
     };
   } catch (err) {

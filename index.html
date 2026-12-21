@@ -2403,8 +2403,10 @@
               <div class="card-title" style="font-size:0.96rem;">⚔️ แมตช์แข่ง &amp; การส่งรายชื่อ</div>
               <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
                 <div style="display:inline-flex; gap:0.25rem; margin-right:0.25rem;">
-                  <button type="button" id="btn-brk-view-cards" class="btn btn-primary btn-sm" onclick="setBracketViewMode('cards')">🗂️ การ์ดแข่งขัน</button>
-                  <button type="button" id="btn-brk-view-list" class="btn btn-outline btn-sm" onclick="setBracketViewMode('list')">📋 สรุปผลรายการ</button>
+                  <button type="button" id="btn-brk-view-cards" class="btn btn-primary btn-sm"
+                    onclick="setBracketViewMode('cards')">🗂️ การ์ดแข่งขัน</button>
+                  <button type="button" id="btn-brk-view-list" class="btn btn-outline btn-sm"
+                    onclick="setBracketViewMode('list')">📋 สรุปผลรายการ</button>
                 </div>
                 <select id="filter-bracket-sport" class="form-control"
                   style="width:170px; min-height:38px; font-size:0.84rem;" onchange="onBracketSportFilterChange()">
@@ -2444,7 +2446,8 @@
               <select id="filter-ath-school" class="form-control" style="width:210px;" onchange="renderAthletesTab()">
                 <option value="">ทุกโรงเรียน</option>
               </select>
-              <select id="filter-ath-sport" class="form-control" style="width:170px;" onchange="onAthSportFilterChange()">
+              <select id="filter-ath-sport" class="form-control" style="width:170px;"
+                onchange="onAthSportFilterChange()">
                 <option value="">ทุกชนิดกีฬา</option>
               </select>
               <select id="filter-ath-cat" class="form-control" style="width:165px;" onchange="renderAthletesTab()">
@@ -2542,13 +2545,22 @@
               <div class="card-title" id="reports-export-title">📥 ส่งออกรายงาน (PDF / CSV / Excel)</div>
             </div>
             <div class="export-actions-grid">
-              <button class="btn btn-primary" onclick="printAthletesReportA4()"><span class="exp-desktop">🖨️ พิมพ์ทะเบียนนักกีฬา/ผู้ฝึกสอน/กรรมการ (PDF A4)</span><span class="exp-mobile">🖨️ ทะเบียน PDF</span></button>
-              <button class="btn btn-success" onclick="exportCSV('athletes')"><span class="exp-desktop">🏃 Export นักกีฬา &amp; ผู้ฝึกสอน (CSV UTF-8)</span><span class="exp-mobile">📄 นักกีฬา CSV</span></button>
-              <button class="btn btn-primary" onclick="printSummaryReportA4()"><span class="exp-desktop">🖨️ พิมพ์รายงานสรุปผล &amp; เหรียญรางวัล (PDF A4)</span><span class="exp-mobile">🖨️ สรุปผล PDF</span></button>
-              <button class="btn btn-success" onclick="exportCSV('referees')"><span class="exp-desktop">⚖️ Export กรรมการตัดสิน (CSV UTF-8)</span><span class="exp-mobile">📄 กรรมการ CSV</span></button>
-              <button class="btn btn-success" onclick="exportCSV('matches')"><span class="exp-desktop">⚔️ Export ผลการแข่งขัน (CSV UTF-8)</span><span class="exp-mobile">📄 ผลแข่ง CSV</span></button>
-              <button class="btn btn-success" onclick="exportCSV('medals')"><span class="exp-desktop">📊 Export เหรียญรางวัล (CSV UTF-8)</span><span class="exp-mobile">📄 เหรียญ CSV</span></button>
-              <button type="button" class="btn btn-success export-btn-highlight" onclick="exportSummaryScoresExcel()">📗 Excel ตารางรวมผลคะแนนทุกประเภท</button>
+              <button class="btn btn-primary" onclick="printAthletesReportA4()"><span class="exp-desktop">🖨️
+                  พิมพ์ทะเบียนนักกีฬา/ผู้ฝึกสอน/กรรมการ (PDF A4)</span><span class="exp-mobile">🖨️ ทะเบียน
+                  PDF</span></button>
+              <button class="btn btn-success" onclick="exportCSV('athletes')"><span class="exp-desktop">🏃 Export
+                  นักกีฬา &amp; ผู้ฝึกสอน (CSV UTF-8)</span><span class="exp-mobile">📄 นักกีฬา CSV</span></button>
+              <button class="btn btn-primary" onclick="printSummaryReportA4()"><span class="exp-desktop">🖨️
+                  พิมพ์รายงานสรุปผล &amp; เหรียญรางวัล (PDF A4)</span><span class="exp-mobile">🖨️ สรุปผล
+                  PDF</span></button>
+              <button class="btn btn-success" onclick="exportCSV('referees')"><span class="exp-desktop">⚖️ Export
+                  กรรมการตัดสิน (CSV UTF-8)</span><span class="exp-mobile">📄 กรรมการ CSV</span></button>
+              <button class="btn btn-success" onclick="exportCSV('matches')"><span class="exp-desktop">⚔️ Export
+                  ผลการแข่งขัน (CSV UTF-8)</span><span class="exp-mobile">📄 ผลแข่ง CSV</span></button>
+              <button class="btn btn-success" onclick="exportCSV('medals')"><span class="exp-desktop">📊 Export
+                  เหรียญรางวัล (CSV UTF-8)</span><span class="exp-mobile">📄 เหรียญ CSV</span></button>
+              <button type="button" class="btn btn-success export-btn-highlight" onclick="exportSummaryScoresExcel()">📗
+                Excel ตารางรวมผลคะแนนทุกประเภท</button>
             </div>
           </div>
 
@@ -2559,10 +2571,13 @@
             <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:0.85rem;">ส่งออกใบสรุปยอดนักกีฬา
               ครูผู้ฝึกสอน กรรมการ และงบประมาณอาหาร/น้ำดื่มรวมทั้ง 9 โรงเรียน</p>
             <div class="export-actions-grid">
-              <button type="button" class="btn btn-primary" onclick="printCateringA4()"><span class="exp-desktop">🖨️ พิมพ์ใบสรุปยอดอาหารและงบประมาณ (PDF A4)</span><span class="exp-mobile">🖨️ พิมพ์ PDF</span></button>
-              <button type="button" class="btn btn-success" onclick="exportCateringCSV()"><span class="exp-desktop">📥 ส่งออกยอดอาหารและงบประมาณ (Excel CSV)</span><span class="exp-mobile">📄 โหลด CSV</span></button>
+              <button type="button" class="btn btn-primary" onclick="printCateringA4()"><span class="exp-desktop">🖨️
+                  พิมพ์ใบสรุปยอดอาหารและงบประมาณ (PDF A4)</span><span class="exp-mobile">🖨️ พิมพ์ PDF</span></button>
+              <button type="button" class="btn btn-success" onclick="exportCateringCSV()"><span class="exp-desktop">📥
+                  ส่งออกยอดอาหารและงบประมาณ (Excel CSV)</span><span class="exp-mobile">📄 โหลด CSV</span></button>
               <button type="button" class="btn btn-outline export-btn-highlight"
-                onclick="switchTab('admin', document.getElementById('tab-btn-admin')); switchAdminSubTab('catering', document.querySelector('#tab-admin [onclick*=catering]'));">⚙️ ตั้งค่าอัตราค่าอาหาร</button>
+                onclick="switchTab('admin', document.getElementById('tab-btn-admin')); switchAdminSubTab('catering', document.querySelector('#tab-admin [onclick*=catering]'));">⚙️
+                ตั้งค่าอัตราค่าอาหาร</button>
             </div>
           </div>
         </div>
@@ -2726,7 +2741,9 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label">🏅 ชนิดกีฬา (เลือกได้หลายกีฬา)</label>
-                  <div id="school-ref-sports-box" style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);"></div>
+                  <div id="school-ref-sports-box"
+                    style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);">
+                  </div>
                 </div>
                 <div class="form-group">
                   <label class="form-label">👤 ชื่อ-สกุล กรรมการตัดสิน</label>
@@ -2850,7 +2867,8 @@
               </div>
             </div><span class="m-drill-arrow">›</span>
           </button>
-          <button type="button" class="m-drill-card" onclick="openMobileAdminPane('masters', '🗂️ ข้อมูลหลัก (Master Lists)')">
+          <button type="button" class="m-drill-card"
+            onclick="openMobileAdminPane('masters', '🗂️ ข้อมูลหลัก (Master Lists)')">
             <div class="m-drill-left">
               <div class="m-drill-ico">🗂️</div>
               <div>
@@ -2937,7 +2955,8 @@
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
               <button class="btn btn-primary btn-sm" onclick="saveAdminConfig()">💾 บันทึกการตั้งค่าระบบ</button>
-              <button id="btn-backup-db" class="btn btn-outline btn-sm" onclick="runDatabaseBackup()" style="display:none;">💾 สำรองฐานข้อมูลทันที</button>
+              <button id="btn-backup-db" class="btn btn-outline btn-sm" onclick="runDatabaseBackup()"
+                style="display:none;">💾 สำรองฐานข้อมูลทันที</button>
             </div>
           </div>
 
@@ -3148,9 +3167,11 @@
             </div>
 
             <div class="upload-zone" style="margin-bottom:1rem;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.65rem;">
                 <h4 style="margin:0; color:var(--blue-dark);">➕ เพิ่มคู่แข่งขันเอง (จับคู่รายคู่)</h4>
-                <button type="button" class="btn btn-outline btn-sm" onclick="const b=document.getElementById('manual-match-form-body'); b.style.display=b.style.display==='none'?'block':'none';">สลับเปิด/ย่อ</button>
+                <button type="button" class="btn btn-outline btn-sm"
+                  onclick="const b=document.getElementById('manual-match-form-body'); b.style.display=b.style.display==='none'?'block':'none';">สลับเปิด/ย่อ</button>
               </div>
               <div id="manual-match-form-body">
                 <div class="grid-3">
@@ -3164,7 +3185,8 @@
                   </div>
                   <div class="form-group">
                     <label class="form-label">รอบ / สาย</label>
-                    <input type="text" id="manual-round" class="form-control" value="รอบคัดเลือก" placeholder="เช่น สาย A / รอบรองฯ">
+                    <input type="text" id="manual-round" class="form-control" value="รอบคัดเลือก"
+                      placeholder="เช่น สาย A / รอบรองฯ">
                   </div>
                 </div>
                 <div class="grid-3">
@@ -3185,8 +3207,10 @@
                   </div>
                 </div>
                 <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-                  <input type="text" id="manual-referee" class="form-control" style="flex:1 1 240px;" placeholder="ชื่อกรรมการ (ถ้ามี, คั่นด้วย ,)">
-                  <button type="button" class="btn btn-success btn-sm" onclick="submitManualMatch()">➕ เพิ่มคู่แข่งขัน</button>
+                  <input type="text" id="manual-referee" class="form-control" style="flex:1 1 240px;"
+                    placeholder="ชื่อกรรมการ (ถ้ามี, คั่นด้วย ,)">
+                  <button type="button" class="btn btn-success btn-sm" onclick="submitManualMatch()">➕
+                    เพิ่มคู่แข่งขัน</button>
                 </div>
               </div>
             </div>
@@ -3267,7 +3291,9 @@
               </div>
               <div class="form-group">
                 <label class="form-label">ชนิดกีฬา (เลือกได้หลายกีฬา)</label>
-                <div id="adm-ref-sports-box" style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);"></div>
+                <div id="adm-ref-sports-box"
+                  style="display:flex; flex-wrap:wrap; gap:0.35rem; max-height:110px; overflow-y:auto; padding:0.4rem; border:1px solid var(--border-light); border-radius:10px; background:var(--bg-subtle);">
+                </div>
               </div>
               <div class="form-group">
                 <label class="form-label">สังกัดโรงเรียน</label>
@@ -3331,35 +3357,44 @@
 
           <!-- Admin Sub 8B: Master Lists -->
           <div id="admin-sub-masters" class="admin-subpane">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
               <div>
                 <h4 style="margin:0; color:var(--blue-dark);">🗂️ จัดการข้อมูลหลัก (Master Lists)</h4>
-                <small style="color:var(--text-muted);">ใช้เป็นตัวเลือก Dropdown ในหน้ารายการกีฬาและหน้ากรรมการตัดสิน (ป้องกันการพิมพ์ผิด)</small>
+                <small style="color:var(--text-muted);">ใช้เป็นตัวเลือก Dropdown ในหน้ารายการกีฬาและหน้ากรรมการตัดสิน
+                  (ป้องกันการพิมพ์ผิด)</small>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" onclick="saveMasterListsToServer()">💾 บันทึกข้อมูลหลักทั้งหมด</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveMasterListsToServer()">💾
+                บันทึกข้อมูลหลักทั้งหมด</button>
             </div>
             <div class="grid-3">
               <div class="card" style="padding:0.85rem; margin:0;">
                 <div style="font-weight:700; margin-bottom:0.5rem;">🏅 ชนิดกีฬา (Master_Sports)</div>
                 <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
-                  <input type="text" id="ml-add-sport" class="form-control" placeholder="เพิ่มชนิดกีฬา...">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('sports', 'ml-add-sport')">➕</button>
+                  <input type="text" id="ml-add-sport" class="form-control" placeholder="เพิ่มชนิดกีฬา..."
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); addMasterListItem('sports', 'ml-add-sport');}">
+                  <button type="button" id="ml-btn-add-sport" class="btn btn-outline btn-sm"
+                    onclick="addMasterListItem('sports', 'ml-add-sport')">➕</button>
                 </div>
                 <div id="ml-list-sports" style="max-height:240px; overflow-y:auto;"></div>
               </div>
               <div class="card" style="padding:0.85rem; margin:0;">
                 <div style="font-weight:700; margin-bottom:0.5rem;">🏷️ ประเภท/รุ่น (Master_Categories)</div>
                 <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
-                  <input type="text" id="ml-add-cat" class="form-control" placeholder="เพิ่มประเภท/รุ่น...">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('categories', 'ml-add-cat')">➕</button>
+                  <input type="text" id="ml-add-cat" class="form-control" placeholder="เพิ่มประเภท/รุ่น..."
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); addMasterListItem('categories', 'ml-add-cat');}">
+                  <button type="button" id="ml-btn-add-cat" class="btn btn-outline btn-sm"
+                    onclick="addMasterListItem('categories', 'ml-add-cat')">➕</button>
                 </div>
                 <div id="ml-list-categories" style="max-height:240px; overflow-y:auto;"></div>
               </div>
               <div class="card" style="padding:0.85rem; margin:0;">
                 <div style="font-weight:700; margin-bottom:0.5rem;">⚖️ ตำแหน่งกรรมการ (Master_Referee_Positions)</div>
                 <div style="display:flex; gap:0.35rem; margin-bottom:0.5rem;">
-                  <input type="text" id="ml-add-pos" class="form-control" placeholder="เพิ่มตำแหน่ง...">
-                  <button type="button" class="btn btn-outline btn-sm" onclick="addMasterListItem('refereePositions', 'ml-add-pos')">➕</button>
+                  <input type="text" id="ml-add-pos" class="form-control" placeholder="เพิ่มตำแหน่ง..."
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); addMasterListItem('refereePositions', 'ml-add-pos');}">
+                  <button type="button" id="ml-btn-add-pos" class="btn btn-outline btn-sm"
+                    onclick="addMasterListItem('refereePositions', 'ml-add-pos')">➕</button>
                 </div>
                 <div id="ml-list-positions" style="max-height:240px; overflow-y:auto;"></div>
               </div>
@@ -3427,7 +3462,8 @@
       </div>
       <div class="form-group">
         <label class="form-label">ชื่อผู้ใช้ (Username)</label>
-        <input type="text" id="login-username" class="form-control" placeholder="เช่น nongwa หรือ admin" autocomplete="off">
+        <input type="text" id="login-username" class="form-control" placeholder="เช่น nongwa หรือ admin"
+          autocomplete="off">
       </div>
       <div class="form-group">
         <label class="form-label">รหัสผ่าน (Password)</label>
@@ -3467,8 +3503,10 @@
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.5rem; margin-bottom:0.65rem;">
-        <button type="button" id="bi-tab-csv" class="btn btn-primary btn-sm" onclick="switchBulkImportMode('csv')">📂 อัปโหลดไฟล์ CSV</button>
-        <button type="button" id="bi-tab-paste" class="btn btn-outline btn-sm" onclick="switchBulkImportMode('paste')">📋 ก๊อปปี้วางจาก Excel</button>
+        <button type="button" id="bi-tab-csv" class="btn btn-primary btn-sm" onclick="switchBulkImportMode('csv')">📂
+          อัปโหลดไฟล์ CSV</button>
+        <button type="button" id="bi-tab-paste" class="btn btn-outline btn-sm"
+          onclick="switchBulkImportMode('paste')">📋 ก๊อปปี้วางจาก Excel</button>
       </div>
 
       <div style="margin-bottom:0.65rem;">
@@ -3596,10 +3634,12 @@
           <input type="text" id="thm-venue" class="form-control">
         </div>
       </div>
-      <div id="thm-lanes-container" style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.75rem;"></div>
+      <div id="thm-lanes-container" style="display:flex; flex-direction:column; gap:0.45rem; margin-bottom:0.75rem;">
+      </div>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('track-heat-modal')">ปิด</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="submitTrackHeatResult()">🏆 บันทึกผลลู่วิ่ง &amp; ซิงก์เหรียญ</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitTrackHeatResult()">🏆 บันทึกผลลู่วิ่ง &amp;
+          ซิงก์เหรียญ</button>
       </div>
     </div>
   </div>
@@ -3615,6 +3655,31 @@
     </div>
   </div>
 
+  <!-- MASTER LIST RENAME MODAL -->
+  <div id="master-rename-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="mrm-title">✏️ แก้ไขข้อมูลหลัก</h3>
+        <button class="modal-close" onclick="closeModal('master-rename-modal')">✕</button>
+      </div>
+      <input type="hidden" id="mrm-type">
+      <input type="hidden" id="mrm-old-name">
+      <div class="form-group">
+        <label class="form-label">ชื่อเดิม</label>
+        <input type="text" id="mrm-old-display" class="form-control" disabled>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อใหม่ (ซิงก์ทุกชีตอัตโนมัติ) *</label>
+        <input type="text" id="mrm-new-name" class="form-control" placeholder="กรอกชื่อใหม่..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); submitRenameMasterListItem();}">
+      </div>
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('master-rename-modal')">ยกเลิก</button>
+        <button type="button" id="mrm-save-btn" class="btn btn-primary btn-sm" onclick="submitRenameMasterListItem()">💾 บันทึกและซิงก์ทุกชีต</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCHOOL REFEREE SELF-ASSIGN MODAL -->
   <div id="school-ref-assign-modal" class="modal-overlay">
     <div class="modal-box" style="max-width:480px;">
@@ -3623,11 +3688,17 @@
         <button class="modal-close" onclick="closeModal('school-ref-assign-modal')">✕</button>
       </div>
       <input type="hidden" id="sra-match-id">
-      <div id="sra-context" style="font-size:0.84rem; color:var(--blue-dark); background:var(--blue-soft); padding:0.55rem 0.75rem; border-radius:10px; margin-bottom:0.75rem; font-weight:600;"></div>
-      <div id="sra-checkboxes" style="display:flex; flex-direction:column; gap:0.4rem; max-height:240px; overflow-y:auto; margin-bottom:0.85rem;"></div>
+      <div id="sra-context"
+        style="font-size:0.84rem; color:var(--blue-dark); background:var(--blue-soft); padding:0.55rem 0.75rem; border-radius:10px; margin-bottom:0.75rem; font-weight:600;">
+      </div>
+      <div id="sra-checkboxes"
+        style="display:flex; flex-direction:column; gap:0.4rem; max-height:240px; overflow-y:auto; margin-bottom:0.85rem;">
+      </div>
       <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('school-ref-assign-modal')">ปิด</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="submitSchoolRefAssign()">💾 บันทึกรายชื่อกรรมการ</button>
+        <button type="button" class="btn btn-outline btn-sm"
+          onclick="closeModal('school-ref-assign-modal')">ปิด</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="submitSchoolRefAssign()">💾
+          บันทึกรายชื่อกรรมการ</button>
       </div>
     </div>
   </div>
@@ -3654,7 +3725,8 @@
           <label class="form-label">รูปแบบการเปลี่ยนตัว</label>
           <select id="onsite-ath-mode" class="form-control">
             <option value="overwrite">โหมด A: ยังไม่แข่ง / แก้คำผิด (แก้ไขทับชื่อเดิม)</option>
-            <option value="sub">โหมด B: แข่งแล้วบาดเจ็บ / เปลี่ยนตัวสำรอง (เก็บคนเดิม + เพิ่มคนใหม่ได้เกียรติบัตรคู่)</option>
+            <option value="sub">โหมด B: แข่งแล้วบาดเจ็บ / เปลี่ยนตัวสำรอง (เก็บคนเดิม + เพิ่มคนใหม่ได้เกียรติบัตรคู่)
+            </option>
           </select>
         </div>
         <div class="form-group">
@@ -3794,7 +3866,8 @@
       </div>
       <div
         style="margin-bottom:0.85rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <span id="changelog-version-pill" class="badge badge-purple">Version v4.0 (Full Field &amp; Track 4-Lane Edition)</span>
+        <span id="changelog-version-pill" class="badge badge-purple">Version v4.0 (Full Field &amp; Track 4-Lane
+          Edition)</span>
         <span id="changelog-date-pill" style="font-size:0.82rem; color:var(--text-muted);">อัปเดตล่าสุด: -</span>
       </div>
       <pre id="changelog-body" class="changelog-pre"></pre>
@@ -3824,28 +3897,45 @@
         <div class="manual-block">
           <h4>🖥️ หน้าจอหลัก &amp; ฟีเจอร์ใหม่ (v4.0 Full Field &amp; Track 4-Lane Edition)</h4>
           <ul>
-            <li><strong>⚡ ลิงก์ความเร็วสูง GitHub Pages (github.io) &amp; โหลดรอบเดียวติด:</strong> ใช้งานได้ทั้งลิงก์ Google Apps Script เดิมและ GitHub Pages พร้อม CacheService + Snapshot โหลดทันทีในรอบเดียว</li>
-            <li><strong>🏃 กรีฑาลู่วิ่ง 4 ลู่ (4-Lane Track):</strong> แสดงการ์ดลู่วิ่ง 4 ช่อง (2×2) พร้อมป้ายอันดับ 🥇🥈🥉 และเวลา, มุมมองสลับ <em>[🗂️ การ์ดแข่งขัน]</em> | <em>[📋 สรุปผลรายการ]</em>, เรียงคู่รอแข่งขึ้นบนสุด และแชร์ภาพ 1080×1080</li>
-            <li><strong>🏫 โรงเรียนลงชื่อกรรมการ &amp; 📞 โทรโค้ช:</strong> กรรมการ 1 คนตัดสินได้หลายกีฬา, โรงเรียนกด <strong>⚖️ ลงชื่อกรรมการ</strong> เฉพาะสังกัดตนเองเข้าแมตช์ได้เอง และทุกบัญชีที่ Login กด <strong>📞 โทรโค้ช</strong> ได้ทันที</li>
-            <li><strong>🔄 เปลี่ยนตัวนักกีฬา 2 โหมด &amp; คำศัพท์มาตรฐาน:</strong> ใช้คำว่า <strong>เบอร์เสื้อ</strong> และ <strong>รายการกีฬา</strong> (รองรับโควต้า 0 = ไม่จำกัด/รอกำหนด) พร้อมโหมดแก้คำผิด vs เปลี่ยนตัวสำรอง (ได้เกียรติบัตรทั้งคนเก่า-คนใหม่)</li>
+            <li><strong>⚡ ลิงก์ความเร็วสูง GitHub Pages (github.io) &amp; โหลดรอบเดียวติด:</strong> ใช้งานได้ทั้งลิงก์
+              Google Apps Script เดิมและ GitHub Pages พร้อม CacheService + Snapshot โหลดทันทีในรอบเดียว</li>
+            <li><strong>🏃 กรีฑาลู่วิ่ง 4 ลู่ (4-Lane Track):</strong> แสดงการ์ดลู่วิ่ง 4 ช่อง (2×2) พร้อมป้ายอันดับ
+              🥇🥈🥉 และเวลา, มุมมองสลับ <em>[🗂️ การ์ดแข่งขัน]</em> | <em>[📋 สรุปผลรายการ]</em>,
+              เรียงคู่รอแข่งขึ้นบนสุด และแชร์ภาพ 1080×1080</li>
+            <li><strong>🏫 โรงเรียนลงชื่อกรรมการ &amp; 📞 โทรโค้ช:</strong> กรรมการ 1 คนตัดสินได้หลายกีฬา, โรงเรียนกด
+              <strong>⚖️ ลงชื่อกรรมการ</strong> เฉพาะสังกัดตนเองเข้าแมตช์ได้เอง และทุกบัญชีที่ Login กด <strong>📞
+                โทรโค้ช</strong> ได้ทันที</li>
+            <li><strong>🔄 เปลี่ยนตัวนักกีฬา 2 โหมด &amp; คำศัพท์มาตรฐาน:</strong> ใช้คำว่า <strong>เบอร์เสื้อ</strong>
+              และ <strong>รายการกีฬา</strong> (รองรับโควต้า 0 = ไม่จำกัด/รอกำหนด) พร้อมโหมดแก้คำผิด vs เปลี่ยนตัวสำรอง
+              (ได้เกียรติบัตรทั้งคนเก่า-คนใหม่)</li>
           </ul>
         </div>
 
         <div class="manual-block">
           <h4>🏫 คู่มือสำหรับตัวแทน 9 โรงเรียน (School User)</h4>
           <ol>
-            <li><strong>📝 ลงทะเบียน &amp; Bulk Import (Cascading 2 ช่อง):</strong> เลือก <em>[1. ชนิดกีฬา]</em> → <em>[2. ประเภท/รุ่น]</em>, กรอก <strong>เบอร์เสื้อ</strong>, เพิ่มกรรมการหลายกีฬา และนำเข้าจาก Excel/CSV หรือ Copy &amp; Paste</li>
-            <li><strong>⚖️ แมตช์แข่ง &amp; เปลี่ยนตัวหน้างาน:</strong> กด <strong>⚖️ ลงชื่อกรรมการ</strong> ผูกกรรมการโรงเรียนเข้าแมตช์, กด <strong>📞 โทรโค้ช</strong> และกด <strong>🔄 เปลี่ยนตัวนักกีฬา</strong> (เลือกโหมดแก้คำผิด หรือโหมดเปลี่ยนตัวสำรอง)</li>
-            <li><strong>📥 ส่งออกรายงาน &amp; 🏅 เกียรติบัตร:</strong> ส่งออก PDF A4 / CSV / <strong>📗 Excel 3 ชีต</strong> และพิมพ์เกียรติบัตร (ดึงครบทั้งนักกีฬาเดิมและตัวสำรองที่เปลี่ยนลง)</li>
+            <li><strong>📝 ลงทะเบียน &amp; Bulk Import (Cascading 2 ช่อง):</strong> เลือก <em>[1. ชนิดกีฬา]</em> →
+              <em>[2. ประเภท/รุ่น]</em>, กรอก <strong>เบอร์เสื้อ</strong>, เพิ่มกรรมการหลายกีฬา และนำเข้าจาก Excel/CSV
+              หรือ Copy &amp; Paste</li>
+            <li><strong>⚖️ แมตช์แข่ง &amp; เปลี่ยนตัวหน้างาน:</strong> กด <strong>⚖️ ลงชื่อกรรมการ</strong>
+              ผูกกรรมการโรงเรียนเข้าแมตช์, กด <strong>📞 โทรโค้ช</strong> และกด <strong>🔄 เปลี่ยนตัวนักกีฬา</strong>
+              (เลือกโหมดแก้คำผิด หรือโหมดเปลี่ยนตัวสำรอง)</li>
+            <li><strong>📥 ส่งออกรายงาน &amp; 🏅 เกียรติบัตร:</strong> ส่งออก PDF A4 / CSV / <strong>📗 Excel 3
+                ชีต</strong> และพิมพ์เกียรติบัตร (ดึงครบทั้งนักกีฬาเดิมและตัวสำรองที่เปลี่ยนลง)</li>
           </ol>
         </div>
 
         <div class="manual-block">
           <h4>👑 คู่มือสำหรับ Super Admin &amp; โรงเรียนเจ้าภาพ (Host Admin)</h4>
           <ul>
-            <li><strong>🗂️ ข้อมูลหลัก (Master Lists):</strong> จัดการชนิดกีฬา, รุ่นอายุ และตำแหน่งกรรมการใน <em>ข้อมูลหลัก</em> เพื่อใช้เป็น Dropdown ป้องกันการพิมพ์ผิดทั้งระบบ</li>
-            <li><strong>🏃 จัดสายกรีฑา 4 ลู่ &amp; ➕ จับคู่แข่งขันเอง:</strong> สุ่มจัดฮีท 4 ลู่อัตโนมัติ (≤4 ทีมชิงทันที, 5-8 ทีม 2 ฮีท+ชิง, 9 ทีม 3 ฮีทคัดชิงหรือจับเวลารวม) กรอกอันดับ 1-4 + เวลา ส่งเข้าชิงและซิงก์เหรียญอัตโนมัติ หรือเพิ่ม/ลบแมตช์เอง (สุ่มสายใหม่ไม่ลบชื่อกรรมการเดิม)</li>
-            <li><strong>💾 สำรองฐานข้อมูล &amp; Host Admin:</strong> กด <strong>💾 สำรองฐานข้อมูลทันที</strong> (เข้า Drive <code>99_สำรองฐานข้อมูล_Backup</code> สิทธิ์ PRIVATE) และแต่งตั้งโรงเรียนเจ้าภาพช่วยบริหารจัดการได้</li>
+            <li><strong>🗂️ ข้อมูลหลัก (Master Lists):</strong> จัดการชนิดกีฬา, รุ่นอายุ และตำแหน่งกรรมการใน
+              <em>ข้อมูลหลัก</em> เพื่อใช้เป็น Dropdown ป้องกันการพิมพ์ผิดทั้งระบบ</li>
+            <li><strong>🏃 จัดสายกรีฑา 4 ลู่ &amp; ➕ จับคู่แข่งขันเอง:</strong> สุ่มจัดฮีท 4 ลู่อัตโนมัติ (≤4
+              ทีมชิงทันที, 5-8 ทีม 2 ฮีท+ชิง, 9 ทีม 3 ฮีทคัดชิงหรือจับเวลารวม) กรอกอันดับ 1-4 + เวลา
+              ส่งเข้าชิงและซิงก์เหรียญอัตโนมัติ หรือเพิ่ม/ลบแมตช์เอง (สุ่มสายใหม่ไม่ลบชื่อกรรมการเดิม)</li>
+            <li><strong>💾 สำรองฐานข้อมูล &amp; Host Admin:</strong> กด <strong>💾 สำรองฐานข้อมูลทันที</strong> (เข้า
+              Drive <code>99_สำรองฐานข้อมูล_Backup</code> สิทธิ์ PRIVATE) และแต่งตั้งโรงเรียนเจ้าภาพช่วยบริหารจัดการได้
+            </li>
           </ul>
         </div>
       </div>
@@ -4778,7 +4868,10 @@
         box.innerHTML = arr.map((item, idx) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border-light); font-size:0.86rem;">
             <span>${escapeHtml(item)}</span>
-            <button type="button" class="btn btn-danger btn-sm" style="padding:0.15rem 0.45rem;" onclick="removeMasterListItem('${key}', ${idx})">🗑️</button>
+            <div style="display:inline-flex; gap:0.25rem; flex-shrink:0;">
+              <button type="button" class="btn btn-outline btn-sm ml-edit-btn" style="padding:0.15rem 0.45rem;" onclick="openRenameMasterListModal('${key}', ${idx})" title="แก้ไข">✏️</button>
+              <button type="button" class="btn btn-danger btn-sm ml-del-btn" style="padding:0.15rem 0.45rem;" onclick="removeMasterListItem('${key}', ${idx})" title="ลบ">🗑️</button>
+            </div>
           </div>
         `).join('');
       };
@@ -4792,25 +4885,97 @@
       const val = (inp?.value || '').trim();
       if (!val) return showToast('กรุณากรอกข้อมูลที่ต้องการเพิ่ม', 'error');
       if (!draftMasterLists) draftMasterLists = getMasterLists();
-      if (!draftMasterLists[key].includes(val)) {
-        draftMasterLists[key].push(val);
+      if (draftMasterLists[key].includes(val)) {
+        return showToast(`มีรายการ "${val}" อยู่ในระบบแล้ว`, 'info');
       }
+      draftMasterLists[key].push(val);
       inp.value = '';
       renderMasterListsPanel();
+      saveMasterListsToServer(true);
     }
 
     function removeMasterListItem(key, idx) {
       if (!draftMasterLists) draftMasterLists = getMasterLists();
-      draftMasterLists[key].splice(idx, 1);
-      renderMasterListsPanel();
+      const targetName = draftMasterLists[key][idx];
+      if (!targetName) return;
+      showConfirmModal(`⚠️ ยืนยันการลบ "${targetName}" ออกจากข้อมูลหลักใช่หรือไม่?`, () => {
+        draftMasterLists[key].splice(idx, 1);
+        renderMasterListsPanel();
+        saveMasterListsToServer(true);
+      });
     }
 
-    function saveMasterListsToServer() {
+    function openRenameMasterListModal(key, idx) {
       if (!draftMasterLists) draftMasterLists = getMasterLists();
-      showLoading('💾 กำลังบันทึกข้อมูลหลัก...');
+      const oldName = draftMasterLists[key][idx];
+      if (!oldName) return;
+      const titleMap = {
+        sports: '✏️ แก้ไขชื่อชนิดกีฬา',
+        categories: '✏️ แก้ไขชื่อประเภท/รุ่น',
+        refereePositions: '✏️ แก้ไขตำแหน่งกรรมการ'
+      };
+      document.getElementById('mrm-title').textContent = titleMap[key] || '✏️ แก้ไขข้อมูลหลัก';
+      document.getElementById('mrm-type').value = key;
+      document.getElementById('mrm-old-name').value = oldName;
+      document.getElementById('mrm-old-display').value = oldName;
+      document.getElementById('mrm-new-name').value = oldName;
+      document.getElementById('master-rename-modal').classList.add('open');
+      syncMobileDockVisibility();
+      setTimeout(() => document.getElementById('mrm-new-name')?.focus(), 60);
+    }
+
+    function submitRenameMasterListItem() {
+      const type = document.getElementById('mrm-type').value;
+      const oldName = document.getElementById('mrm-old-name').value.trim();
+      const newName = document.getElementById('mrm-new-name').value.trim();
+      if (!newName) return showToast('กรุณากรอกชื่อใหม่', 'error');
+      if (oldName === newName) return closeModal('master-rename-modal');
+
+      showLoading(`💾 กำลังแก้ไข "${oldName}" → "${newName}" และซิงก์ทุกชีต...`);
       google.script.run
         .withSuccessHandler(res => {
           hideLoading();
+          showToast(res.message, res.success ? 'success' : 'error');
+          if (res.success) {
+            if (res.masterLists) {
+              appData.config.Master_Sports = res.masterLists.sports;
+              appData.config.Master_Categories = res.masterLists.categories;
+              appData.config.Master_Referee_Positions = res.masterLists.refereePositions;
+            }
+            const rep = v => (String(v || '').trim() === oldName ? newName : v);
+            if (type === 'sports') {
+              (appData.quotas || []).forEach(q => { q.sport = rep(q.sport); });
+              (appData.allQuotas || []).forEach(q => { q.sport = rep(q.sport); });
+              (appData.athletes || []).forEach(a => { a.sport = rep(a.sport); });
+              (appData.matches || []).forEach(m => { m.sport = rep(m.sport); });
+              (appData.medals || []).forEach(m => { m.sport = rep(m.sport); });
+              (appData.referees || []).forEach(r => {
+                r.sport = String(r.sport || '').split(',').map(s => rep(s.trim())).filter(Boolean).join(', ');
+              });
+            } else if (type === 'categories') {
+              (appData.quotas || []).forEach(q => { q.category = rep(q.category); });
+              (appData.allQuotas || []).forEach(q => { q.category = rep(q.category); });
+              (appData.athletes || []).forEach(a => { a.category = rep(a.category); });
+              (appData.matches || []).forEach(m => { m.category = rep(m.category); });
+              (appData.medals || []).forEach(m => { m.category = rep(m.category); });
+            } else if (type === 'refereePositions') {
+              (appData.referees || []).forEach(r => { r.position = rep(r.position); });
+            }
+            draftMasterLists = null;
+            closeModal('master-rename-modal');
+            renderAllViews();
+          }
+        })
+        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .renameMasterListItem({ type, oldName, newName }, currentUser);
+    }
+
+    function saveMasterListsToServer(isAuto) {
+      if (!draftMasterLists) draftMasterLists = getMasterLists();
+      if (!isAuto) showLoading('💾 กำลังบันทึกข้อมูลหลัก...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!isAuto) hideLoading();
           showToast(res.message, res.success ? 'success' : 'error');
           if (res.success && res.masterLists) {
             appData.config.Master_Sports = res.masterLists.sports;
@@ -4821,7 +4986,10 @@
             renderMasterListsPanel();
           }
         })
-        .withFailureHandler(err => { hideLoading(); showToast(err.message, 'error'); })
+        .withFailureHandler(err => {
+          if (!isAuto) hideLoading();
+          showToast(err.message, 'error');
+        })
         .saveMasterLists(draftMasterLists, currentUser);
     }
 
